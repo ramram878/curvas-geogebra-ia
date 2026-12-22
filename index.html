@@ -1,0 +1,1538 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Explorador de Curvas IA — Generador para GeoGebra</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #F7F6F2;
+      color: #18181B;
+    }
+    .font-mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+    .card-surface {
+      background: #FFFFFF;
+      border: 1px solid #E6E3DC;
+      transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+    }
+    .card-surface:hover {
+      border-color: #C9C4B8;
+      box-shadow: 0 10px 28px -12px rgba(24, 24, 27, 0.12);
+      transform: translateY(-2px);
+    }
+    input[type="range"] {
+      accent-color: #3730A3;
+    }
+    .toast-enter {
+      animation: toastIn 0.22s ease-out forwards;
+    }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translate(-50%, 10px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      height: 6px;
+      width: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #D4D1C7;
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <!-- Header -->
+  <header class="bg-white/90 backdrop-blur border-b border-[#E6E3DC] sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-[#3730A3] flex items-center justify-center shrink-0 shadow-sm">
+          <svg viewBox="0 0 24 24" class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M4 17c2-9 6-9 8 0s6 9 8 0" />
+            <circle cx="12" cy="12" r="9" stroke-opacity="0.35" stroke-dasharray="2 3" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-sm sm:text-base font-semibold tracking-tight text-zinc-900 truncate">Explorador de Curvas IA</h1>
+          <p class="text-xs text-zinc-500 hidden sm:block truncate">Ecuaciones implícitas estéticas listas para GeoGebra</p>
+        </div>
+      </div>
+
+      <nav class="flex items-center gap-1 bg-[#F2F0EA] p-1 rounded-xl shrink-0">
+        <button id="tab-explorer" type="button" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition bg-white text-zinc-900 shadow-sm">
+          Explorador
+        </button>
+        <button id="tab-deploy" type="button" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition text-zinc-600 hover:text-zinc-900">
+          Código Streamlit
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
+    <!-- VIEW 1: EXPLORER -->
+    <div id="view-explorer" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <!-- Sidebar Controls -->
+      <aside class="lg:col-span-4 xl:col-span-3 space-y-4 lg:sticky lg:top-24">
+        <div class="bg-white border border-[#E6E3DC] rounded-2xl p-5 space-y-5 shadow-sm">
+          <!-- Mode badge -->
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-semibold uppercase tracking-wider text-zinc-500">Motor activo</span>
+            <span id="mode-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+              Local instantáneo
+            </span>
+          </div>
+
+          <!-- API Key -->
+          <div class="space-y-1.5">
+            <label for="api-key-input" class="block text-xs font-medium text-zinc-700">
+              API Key de Google AI Studio <span class="text-zinc-400 font-normal">(opcional)</span>
+            </label>
+            <div class="relative">
+              <input
+                id="api-key-input"
+                type="password"
+                autocomplete="off"
+                placeholder="Clave de Google AI Studio"
+                class="w-full px-3 py-2 pr-10 text-sm bg-[#FAFAF8] border border-[#E6E3DC] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#3730A3]/25 focus:border-[#3730A3]"
+              />
+              <button
+                id="toggle-key-btn"
+                type="button"
+                title="Mostrar u ocultar clave"
+                class="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-700 p-1"
+              >
+                <svg id="eye-icon" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+              </button>
+            </div>
+            <p class="text-[11px] leading-snug text-zinc-500">
+              Sin clave, el navegador usa plantillas curadas y filtro geométrico automático. Con clave, Gemini diseña y evalúa cada curva.
+            </p>
+          </div>
+
+          <div class="h-px bg-[#EFECE5]"></div>
+
+          <!-- Template selector (for local mode) -->
+          <div class="space-y-1.5">
+            <label for="template-select" class="block text-xs font-medium text-zinc-700">Plantilla algebraica</label>
+            <select
+              id="template-select"
+              class="w-full px-3 py-2 text-xs sm:text-sm bg-[#FAFAF8] border border-[#E6E3DC] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#3730A3]/25 focus:border-[#3730A3]"
+            >
+              <option value="random">Aleatoria de la galería curada</option>
+            </select>
+          </div>
+
+          <!-- Style -->
+          <div class="space-y-2">
+            <label for="style-input" class="block text-xs font-medium text-zinc-700">Estilo visual deseado</label>
+            <input
+              id="style-input"
+              type="text"
+              value="simétrica, con bucles cerrados y estética tipo tipografía"
+              class="w-full px-3 py-2 text-xs sm:text-sm bg-[#FAFAF8] border border-[#E6E3DC] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#3730A3]/25 focus:border-[#3730A3]"
+            />
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" data-style="simétrica, con bucles cerrados y estética tipo tipografía" class="style-chip px-2.5 py-1 text-[11px] rounded-full border border-[#E6E3DC] bg-[#FAFAF8] text-zinc-700 hover:border-[#3730A3] hover:text-[#3730A3] transition">
+                Tipográfica
+              </button>
+              <button type="button" data-style="con pétalos, lazos y simetría radial orgánica" class="style-chip px-2.5 py-1 text-[11px] rounded-full border border-[#E6E3DC] bg-[#FAFAF8] text-zinc-700 hover:border-[#3730A3] hover:text-[#3730A3] transition">
+                Orgánica
+              </button>
+              <button type="button" data-style="geométrica, con curvas cerradas estilo origami o lissajous" class="style-chip px-2.5 py-1 text-[11px] rounded-full border border-[#E6E3DC] bg-[#FAFAF8] text-zinc-700 hover:border-[#3730A3] hover:text-[#3730A3] transition">
+                Geométrica
+              </button>
+              <button type="button" data-style="minimalista, un solo lazo elegante con vértices suaves" class="style-chip px-2.5 py-1 text-[11px] rounded-full border border-[#E6E3DC] bg-[#FAFAF8] text-zinc-700 hover:border-[#3730A3] hover:text-[#3730A3] transition">
+                Minimalista
+              </button>
+            </div>
+          </div>
+
+          <!-- Slider -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-xs">
+              <label for="max-tests-slider" class="font-medium text-zinc-700">Combinaciones a iterar</label>
+              <span id="max-tests-val" class="font-mono font-semibold text-[#3730A3]">12</span>
+            </div>
+            <input id="max-tests-slider" type="range" min="4" max="24" step="1" value="12" class="w-full cursor-pointer" />
+          </div>
+
+          <!-- Display options -->
+          <label class="flex items-center justify-between gap-2 text-xs text-zinc-700 cursor-pointer select-none">
+            <span>Mostrar ejes de referencia</span>
+            <input id="show-axes-toggle" type="checkbox" checked class="w-4 h-4 rounded accent-[#3730A3]" />
+          </label>
+
+          <!-- Primary action -->
+          <button
+            id="generate-btn"
+            type="button"
+            class="w-full py-2.5 px-4 rounded-xl bg-[#3730A3] hover:bg-[#312E81] active:scale-[0.99] text-white text-sm font-semibold shadow-sm transition flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
+          >
+            <svg id="gen-spinner" class="w-4 h-4 animate-spin hidden" viewBox="0 0 24 24" fill="none">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v3a5 5 0 00-5 5H4z"></path>
+            </svg>
+            <span id="gen-btn-label">Generar y Filtrar Ecuaciones</span>
+          </button>
+        </div>
+
+        <!-- How it works mini card -->
+        <div class="bg-[#F2F0EA]/70 border border-[#E6E3DC] rounded-2xl p-4 space-y-2 text-xs text-zinc-600">
+          <p class="font-semibold text-zinc-800">Flujo del sistema</p>
+          <ol class="space-y-1.5 list-decimal list-inside">
+            <li><span class="font-medium text-zinc-800">Plantilla:</span> 5 enteros (<span class="font-mono">a, b, c, d, e</span>).</li>
+            <li><span class="font-medium text-zinc-800">Contornos:</span> Marching Squares en tiempo real.</li>
+            <li><span class="font-medium text-zinc-800">Filtro visual:</span> Gemini Vision o heurística local.</li>
+            <li><span class="font-medium text-zinc-800">Salida GeoGebra:</span> copia exacta en 1 clic.</li>
+          </ol>
+        </div>
+      </aside>
+
+      <!-- Results Area -->
+      <section class="lg:col-span-8 xl:col-span-9 space-y-5 min-w-0">
+        <!-- Template Banner & Status -->
+        <div class="bg-white border border-[#E6E3DC] rounded-2xl p-4 sm:p-5 shadow-sm space-y-3">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div class="min-w-0">
+              <p class="text-[11px] font-semibold uppercase tracking-wider text-[#3730A3] mb-1">Plantilla actual</p>
+              <p id="active-template-label" class="font-mono text-sm sm:text-base font-medium text-zinc-900 break-all">
+                (x^a + y^b)^c - (x^d - y^e) = 0
+              </p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span id="stats-approved" class="px-2.5 py-1 rounded-full text-xs font-medium bg-indigo-50 text-[#3730A3] border border-indigo-100">
+                0 aprobadas
+              </span>
+              <span id="stats-tested" class="px-2.5 py-1 rounded-full text-xs font-medium bg-zinc-100 text-zinc-600">
+                0 probadas
+              </span>
+            </div>
+          </div>
+
+          <!-- Progress bar -->
+          <div id="progress-wrap" class="hidden space-y-1.5">
+            <div class="flex items-center justify-between text-xs text-zinc-600">
+              <span id="status-message">Preparando...</span>
+              <span id="progress-pct" class="font-mono">0%</span>
+            </div>
+            <div class="w-full h-2 bg-[#EFECE5] rounded-full overflow-hidden">
+              <div id="progress-bar" class="h-full bg-[#3730A3] transition-all duration-200 rounded-full" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <!-- Error / Info Banner -->
+          <div id="alert-banner" class="hidden px-3.5 py-2.5 rounded-xl text-xs sm:text-sm border"></div>
+        </div>
+
+        <!-- Gallery filter -->
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <h2 class="text-sm font-semibold text-zinc-800">Curvas aprobadas</h2>
+          <div class="flex items-center gap-2">
+            <button id="show-only-approved" type="button" class="px-3 py-1.5 text-xs font-medium rounded-lg border border-[#3730A3] bg-indigo-50 text-[#3730A3]">
+              Solo aprobadas
+            </button>
+            <button id="show-all-valid" type="button" class="px-3 py-1.5 text-xs font-medium rounded-lg border border-[#E6E3DC] bg-white text-zinc-600 hover:text-zinc-900">
+              Ver descartadas también
+            </button>
+          </div>
+        </div>
+
+        <!-- Cards Grid -->
+        <div id="results-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+
+        <!-- Empty state -->
+        <div id="empty-state" class="hidden bg-white border border-dashed border-[#D4D1C7] rounded-2xl p-10 text-center space-y-2">
+          <p class="text-sm font-medium text-zinc-700">Ninguna curva pasó el filtro en esta iteración.</p>
+          <p class="text-xs text-zinc-500">Prueba subir las combinaciones, cambiar a "Ver descartadas también" o generar otra plantilla.</p>
+        </div>
+      </section>
+    </div>
+
+    <!-- VIEW 2: DEPLOY / STREAMLIT CODE -->
+    <div id="view-deploy" class="hidden max-w-4xl mx-auto space-y-6">
+      <div class="bg-white border border-[#E6E3DC] rounded-2xl p-6 shadow-sm space-y-3">
+        <h2 class="text-lg font-semibold text-zinc-900">Despliegue en GitHub + Streamlit Community Cloud</h2>
+        <p class="text-sm text-zinc-600 leading-relaxed">
+          Estos son los archivos corregidos de tu plan (con los 4 fallos resueltos: JSON válido en el prompt, sustitución segura con regex <span class="font-mono">\b</span> para no romper <span class="font-mono">abs/sin/cos</span>, mezcla aleatoria de combinaciones y manejo de errores).
+        </p>
+        <ol class="text-sm text-zinc-700 space-y-1.5 list-decimal list-inside pt-1">
+          <li>Crea un repositorio público en GitHub (ej. <span class="font-mono">curvas-geogebra-ia</span>).</li>
+          <li>Sube <span class="font-mono">requirements.txt</span> y <span class="font-mono">app.py</span> usando los botones de descarga o copia abajo.</li>
+          <li>En Streamlit Community Cloud selecciona tu repositorio, elige <span class="font-mono">app.py</span> y pulsa <strong>Deploy!</strong>.</li>
+        </ol>
+      </div>
+
+      <!-- requirements.txt -->
+      <div class="bg-white border border-[#E6E3DC] rounded-2xl overflow-hidden shadow-sm">
+        <div class="px-5 py-3 border-b border-[#EFECE5] bg-[#FAFAF8] flex items-center justify-between gap-3">
+          <span class="font-mono text-xs font-semibold text-zinc-800">requirements.txt</span>
+          <div class="flex items-center gap-2">
+            <button id="copy-req-btn" type="button" class="px-3 py-1 rounded-lg text-xs font-medium bg-white border border-[#E6E3DC] hover:border-[#3730A3] hover:text-[#3730A3] transition">Copiar</button>
+            <button id="download-req-btn" type="button" class="px-3 py-1 rounded-lg text-xs font-medium bg-[#3730A3] text-white hover:bg-[#312E81] transition">Descargar</button>
+          </div>
+        </div>
+        <pre id="req-code" class="p-4 text-xs font-mono text-zinc-800 overflow-x-auto bg-white">streamlit
+google-genai
+numpy
+matplotlib
+pillow</pre>
+      </div>
+
+      <!-- app.py -->
+      <div class="bg-white border border-[#E6E3DC] rounded-2xl overflow-hidden shadow-sm">
+        <div class="px-5 py-3 border-b border-[#EFECE5] bg-[#FAFAF8] flex items-center justify-between gap-3">
+          <span class="font-mono text-xs font-semibold text-zinc-800">app.py (versión corregida)</span>
+          <div class="flex items-center gap-2">
+            <button id="copy-app-btn" type="button" class="px-3 py-1 rounded-lg text-xs font-medium bg-white border border-[#E6E3DC] hover:border-[#3730A3] hover:text-[#3730A3] transition">Copiar</button>
+            <button id="download-app-btn" type="button" class="px-3 py-1 rounded-lg text-xs font-medium bg-[#3730A3] text-white hover:bg-[#312E81] transition">Descargar</button>
+          </div>
+        </div>
+        <pre id="app-code" class="p-4 text-xs font-mono text-zinc-800 overflow-x-auto max-h-[460px] custom-scrollbar bg-white"></pre>
+      </div>
+    </div>
+  </main>
+
+  <!-- Interactive Curve Editor Modal -->
+  <div id="editor-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-zinc-950/50 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl border border-[#E6E3DC] shadow-2xl max-w-3xl w-full max-h-[92vh] overflow-y-auto">
+      <div class="px-5 py-4 border-b border-[#EFECE5] flex items-center justify-between gap-3 sticky top-0 bg-white z-10">
+        <div>
+          <h3 class="text-sm sm:text-base font-semibold text-zinc-900">Editor interactivo de curva</h3>
+          <p class="text-xs text-zinc-500">Ajusta <span class="font-mono">a, b, c, d, e</span> y el zoom en vivo antes de llevarla a GeoGebra</p>
+        </div>
+        <button id="close-modal-btn" type="button" class="w-8 h-8 rounded-lg hover:bg-zinc-100 flex items-center justify-center text-zinc-500 hover:text-zinc-900">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M18 6L6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-5 grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
+        <div class="space-y-3">
+          <div class="bg-[#FAFAF8] border border-[#E6E3DC] rounded-xl p-3 flex items-center justify-center">
+            <canvas id="editor-canvas" width="380" height="380" class="w-full max-w-[340px] aspect-square rounded-lg bg-white"></canvas>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="editor-download-btn" type="button" class="flex-1 py-2 px-3 rounded-xl text-xs font-medium bg-white border border-[#E6E3DC] hover:border-[#3730A3] hover:text-[#3730A3] transition">
+              Descargar PNG
+            </button>
+            <button id="editor-copy-btn" type="button" class="flex-1 py-2 px-3 rounded-xl text-xs font-medium bg-[#3730A3] text-white hover:bg-[#312E81] transition">
+              Copiar para GeoGebra
+            </button>
+          </div>
+        </div>
+
+        <div class="space-y-4">
+          <div class="bg-[#F2F0EA] rounded-xl p-3 border border-[#E6E3DC]">
+            <p class="text-[10px] uppercase tracking-wider font-semibold text-zinc-500 mb-1">Ecuación lista para GeoGebra</p>
+            <code id="editor-equation" class="font-mono text-xs sm:text-sm text-zinc-900 break-all"></code>
+          </div>
+
+          <div id="editor-sliders" class="space-y-3"></div>
+
+          <div class="pt-2 border-t border-[#EFECE5] space-y-1.5">
+            <div class="flex items-center justify-between text-xs">
+              <label for="editor-range-slider" class="font-medium text-zinc-700">Rango de vista ([-R, R])</label>
+              <span id="editor-range-val" class="font-mono font-semibold text-[#3730A3]">3.0</span>
+            </div>
+            <input id="editor-range-slider" type="range" min="1.5" max="8" step="0.5" value="3" class="w-full cursor-pointer" />
+          </div>
+
+          <div id="editor-metrics" class="grid grid-cols-2 gap-2 pt-1 text-xs"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] hidden px-4 py-2 rounded-full bg-zinc-900 text-white text-xs font-medium shadow-lg">
+    Copiado al portapapeles
+  </div>
+
+  <script>
+    // ------------------------------------------------------------------
+    // Curated Algebraic Templates (5 integer parameters: a, b, c, d, e)
+    // ------------------------------------------------------------------
+    const CURATED_TEMPLATES = [
+      {
+        id: 'classic-poly',
+        name: 'Clásica polinomial',
+        expr: '(x**a + y**b)**c - (x**d - y**e)',
+        ranges: { a: [2, 3, 4], b: [2, 3], c: [1, 2], d: [1, 2, 3], e: [1, 2, 3] },
+        range: 3.0
+      },
+      {
+        id: 'trig-rose',
+        name: 'Roseta trigonométrica implícita',
+        expr: 'x**a + y**b - c - np.cos(d*x) * np.sin(e*y)',
+        ranges: { a: [2, 4], b: [2, 4], c: [1, 2, 3], d: [2, 3, 4], e: [2, 3, 4] },
+        range: 3.0
+      },
+      {
+        id: 'lemniscate-hybrid',
+        name: 'Lemniscata / Lazos dobles',
+        expr: '(x**2 + y**2)**a - b*(x**c - y**d) - e*x*y',
+        ranges: { a: [2, 3], b: [1, 2, 3], c: [2, 3, 4], d: [2, 3], e: [0, 1, 2] },
+        range: 3.0
+      },
+      {
+        id: 'origami-abs',
+        name: 'Origami con valor absoluto',
+        expr: 'np.abs(x)**a + np.abs(y)**b - c - np.sin(d*x + e*y)',
+        ranges: { a: [1, 2, 3], b: [1, 2, 3], c: [1, 2, 3], d: [1, 2, 3], e: [1, 2, 3] },
+        range: 3.2
+      },
+      {
+        id: 'typographic-loop',
+        name: 'Curva tipográfica asimétrica',
+        expr: '(x**a - y**b)**2 + c*(x*y)**d - e*(x**2 + y**2)',
+        ranges: { a: [2, 3], b: [2, 3], c: [1, 2, 3], d: [1, 2], e: [1, 2, 3] },
+        range: 3.0
+      },
+      {
+        id: 'harmonic-grid',
+        name: 'Malla armónica cerrada',
+        expr: 'np.cos(a*x) + np.cos(b*y) + c*(x**2 + y**2)/d - e',
+        ranges: { a: [2, 3, 4], b: [2, 3, 4], c: [1, 2], d: [2, 3, 4], e: [1, 2] },
+        range: 3.2
+      }
+    ];
+
+    const STREAMLIT_APP_CODE = `import streamlit as st
+import numpy as np
+import matplotlib.pyplot as plt
+import io
+import json
+import itertools
+import random
+import re
+from PIL import Image
+from google import genai
+from google.genai import types
+
+st.set_page_config(page_title="Explorador de Curvas IA", layout="wide")
+st.title("Generador de Ecuaciones Estéticas para GeoGebra")
+
+api_key = st.sidebar.text_input("Tu API Key de Google AI Studio:", type="password")
+estilo = st.sidebar.text_input(
+    "Estilo visual deseado:",
+    "simétrica, con bucles cerrados y estética tipo tipografía",
+)
+max_pruebas = st.sidebar.slider("Combinaciones a iterar por plantilla:", 4, 24, 12)
+
+
+def limpiar_json(texto):
+    texto = texto.strip()
+    texto = re.sub(r"^\\\`\\\`\\\`(?:json)?\\s*|\\s*\\\`\\\`\\\`$", "", texto)
+    return json.loads(texto)
+
+
+def generar_plantilla(client, estilo):
+    prompt = f"""
+    Eres un experto en geometría algebraica. Propón UNA ecuación implícita en x e y usando exactamente los 5 parámetros enteros: a, b, c, d, e.
+    Debe ser compatible con sintaxis de Python/NumPy (usa ** para potencias, np.sin, np.cos, np.abs, etc.) y fácil de escribir en GeoGebra.
+    Ejemplo de formato: (x**a + y**b)**c - (x**d - y**e)
+    Estilo buscado: {estilo}
+
+    Responde ÚNICAMENTE en formato JSON válido con estas dos claves:
+    {{
+      "expresion_py": "(x**a + y**b)**c - (x**d - y**e)",
+      "valores_sugeridos": {{
+        "a": [1, 2, 3],
+        "b": [1, 2, 3],
+        "c": [1, 2],
+        "d": [1, 2, 3],
+        "e": [1, 2, 3]
+      }}
+    }}
+    """
+    res = client.models.generate_content(
+        model="gemini-2.5-flash",
+        contents=prompt,
+        config=types.GenerateContentConfig(response_mime_type="application/json"),
+    )
+    return limpiar_json(res.text)
+
+
+def normalizar_lista(valor):
+    if isinstance(valor, list) and valor:
+        return [int(v) for v in valor]
+    if isinstance(valor, (int, float)):
+        return [int(valor)]
+    return [1, 2]
+
+
+def renderizar_contorno(expr_py, params):
+    x = np.linspace(-3, 3, 400)
+    y = np.linspace(-3, 3, 400)
+    X, Y = np.meshgrid(x, y)
+
+    entorno = {"x": X, "y": Y, "np": np, **params}
+    try:
+        with np.errstate(all="ignore"):
+            Z = eval(expr_py, {"__builtins__": {}}, entorno)
+        if not np.isfinite(Z).any():
+            return None
+        z_min, z_max = np.nanmin(Z), np.nanmax(Z)
+        if z_min >= 0 or z_max <= 0:
+            return None
+    except Exception:
+        return None
+
+    fig, ax = plt.subplots(figsize=(3.5, 3.5), dpi=120)
+    try:
+        cs = ax.contour(X, Y, Z, levels=[0], colors="#111111", linewidths=2)
+        if len(cs.allsegs) == 0 or len(cs.allsegs[0]) == 0:
+            plt.close(fig)
+            return None
+    except Exception:
+        plt.close(fig)
+        return None
+
+    ax.set_aspect("equal")
+    ax.axis("off")
+    buf = io.BytesIO()
+    plt.savefig(buf, format="png", bbox_inches="tight", pad_inches=0.1)
+    plt.close(fig)
+    buf.seek(0)
+    return Image.open(buf)
+
+
+def evaluar_estetica(client, img, estilo):
+    prompt = f"""
+    Analiza esta curva matemática. Busco contornos limpios, interesantes y estéticos ({estilo}).
+    Descarta líneas rectas simples, puntos aislados, manchas llenas de ruido o figuras triviales.
+    Responde solo con JSON: {{"aprobada": true, "motivo": "breve razón"}}
+    """
+    res = client.models.generate_content(
+        model="gemini-2.5-flash",
+        contents=[img, prompt],
+        config=types.GenerateContentConfig(response_mime_type="application/json"),
+    )
+    return limpiar_json(res.text)
+
+
+def formatear_geogebra(expr, params):
+    ec = expr.replace("**", "^").replace("np.", "")
+    for k, v in params.items():
+        ec = re.sub(rf"\\b{k}\\b", str(v), ec)
+    return f"{ec} = 0"
+
+
+if st.button("Generar y Filtrar Ecuaciones"):
+    if not api_key:
+        st.error("Ingresa tu API Key en la barra lateral izquierda.")
+    else:
+        client = genai.Client(api_key=api_key)
+        try:
+            with st.spinner("1. La IA está diseñando una plantilla algebraica..."):
+                datos = generar_plantilla(client, estilo)
+                expr = datos["expresion_py"]
+                rangos = datos["valores_sugeridos"]
+                st.info(f"**Plantilla propuesta:** \`{expr} = 0\`")
+        except Exception as err:
+            st.error(f"No se pudo generar la plantilla: {err}")
+            st.stop()
+
+        combinaciones = list(
+            itertools.product(
+                normalizar_lista(rangos.get("a")),
+                normalizar_lista(rangos.get("b")),
+                normalizar_lista(rangos.get("c")),
+                normalizar_lista(rangos.get("d")),
+                normalizar_lista(rangos.get("e")),
+            )
+        )
+        random.shuffle(combinaciones)
+        combinaciones = combinaciones[:max_pruebas]
+
+        st.write(f"2. Iterando {len(combinaciones)} combinaciones y filtrando visualmente con IA...")
+        cols = st.columns(3)
+        encontradas = 0
+
+        for comb in combinaciones:
+            params = dict(zip(["a", "b", "c", "d", "e"], comb))
+            img = renderizar_contorno(expr, params)
+            if img is None:
+                continue
+            try:
+                veredicto = evaluar_estetica(client, img, estilo)
+            except Exception as err:
+                st.warning(f"Error al evaluar una curva: {err}")
+                continue
+            if veredicto.get("aprobada"):
+                ec_geogebra = formatear_geogebra(expr, params)
+                with cols[encontradas % 3]:
+                    st.image(img, use_container_width=True)
+                    st.code(ec_geogebra, language="text")
+                    st.caption(veredicto.get("motivo", ""))
+                encontradas += 1
+
+        if encontradas == 0:
+            st.warning("Ninguna combinación pasó el filtro estético esta vez. ¡Intenta generar de nuevo!")`;
+
+    // ------------------------------------------------------------------
+    // App State
+    // ------------------------------------------------------------------
+    const state = {
+      expr: CURATED_TEMPLATES[0].expr,
+      range: 3.0,
+      results: [], // { id, params, equation, dataUrl, approved, reason, metrics, mode }
+      filterApprovedOnly: true,
+      isRunning: false,
+      editorItem: null
+    };
+
+    // ------------------------------------------------------------------
+    // DOM Helpers
+    // ------------------------------------------------------------------
+    const $ = (id) => document.getElementById(id);
+
+    function showToast(msg) {
+      const toast = $('toast');
+      toast.textContent = msg;
+      toast.classList.remove('hidden', 'toast-enter');
+      void toast.offsetWidth;
+      toast.classList.add('toast-enter');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => toast.classList.add('hidden'), 2200);
+    }
+
+    function copyText(text, okMsg = 'Copiado al portapapeles') {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast(okMsg)).catch(() => fallbackCopy(text, okMsg));
+      } else {
+        fallbackCopy(text, okMsg);
+      }
+    }
+
+    function fallbackCopy(text, okMsg) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(okMsg);
+      } catch (e) {
+        showToast('No se pudo copiar automáticamente');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function downloadTextFile(filename, content) {
+      const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function showAlert(msg, type = 'info') {
+      const el = $('alert-banner');
+      if (!msg) {
+        el.classList.add('hidden');
+        return;
+      }
+      const styles = {
+        info: 'bg-indigo-50 text-[#312E81] border-indigo-200',
+        warn: 'bg-amber-50 text-amber-800 border-amber-200',
+        error: 'bg-red-50 text-red-700 border-red-200'
+      };
+      el.className = `px-3.5 py-2.5 rounded-xl text-xs sm:text-sm border ${styles[type] || styles.info}`;
+      el.textContent = msg;
+      el.classList.remove('hidden');
+    }
+
+    // ------------------------------------------------------------------
+    // Math Compilation & GeoGebra Formatting
+    // ------------------------------------------------------------------
+    function formatGeoGebra(exprPy, params) {
+      let ec = String(exprPy || '')
+        .replace(/\*\*/g, '^')
+        .replace(/\bnp\./g, '')
+        .replace(/\bMath\./g, '')
+        .trim();
+      for (const [k, v] of Object.entries(params)) {
+        const re = new RegExp(`\\b${k}\\b`, 'g');
+        ec = ec.replace(re, v < 0 ? `(${v})` : String(v));
+      }
+      // Clean minor formatting
+      ec = ec.replace(/\^1\b/g, '').replace(/\s+/g, ' ');
+      return `${ec} = 0`;
+    }
+
+    function compileImplicitFn(exprPy) {
+      // Transform Python/NumPy expression to safe JS Math expression
+      let jsExpr = String(exprPy || '').trim();
+      // Remove optional "= 0"
+      jsExpr = jsExpr.replace(/=\s*0\s*$/, '');
+      // Support ^ as power
+      jsExpr = jsExpr.replace(/\^/g, '**');
+      // Map numpy / math functions
+      const mapFn = [
+        ['np.sin', 'Math.sin'], ['np.cos', 'Math.cos'], ['np.tan', 'Math.tan'],
+        ['np.abs', 'Math.abs'], ['np.exp', 'Math.exp'], ['np.sqrt', 'Math.sqrt'],
+        ['np.log', 'Math.log'], ['np.sinh', 'Math.sinh'], ['np.cosh', 'Math.cosh'],
+        ['np.tanh', 'Math.tanh'], ['np.arcsin', 'Math.asin'], ['np.arccos', 'Math.acos'],
+        ['np.arctan', 'Math.atan'], ['np.pi', 'Math.PI'], ['np.power', 'Math.pow'],
+        ['np.sign', 'Math.sign'], ['np.minimum', 'Math.min'], ['np.maximum', 'Math.max']
+      ];
+      for (const [src, dst] of mapFn) {
+        jsExpr = jsExpr.split(src).join(dst);
+      }
+      // Bare math names if AI skipped np.
+      jsExpr = jsExpr.replace(/(?<!Math\.)\b(sin|cos|tan|abs|exp|sqrt|log|sinh|cosh|tanh|asin|acos|atan)\b/g, 'Math.$1');
+      // Disallow unsafe identifiers
+      const cleaned = jsExpr.replace(/Math\.[a-zA-Z]+/g, '').replace(/\b[xyabcde]\b/g, '');
+      if (/[a-zA-Z_$]/.test(cleaned)) {
+        throw new Error('Expresión con identificador no permitido.');
+      }
+      return new Function('x', 'y', 'a', 'b', 'c', 'd', 'e', `return (${jsExpr});`);
+    }
+
+    // ------------------------------------------------------------------
+    // Marching Squares Contour Extractor + Metrics
+    // ------------------------------------------------------------------
+    function extractContours(fn, params, range = 3.0, gridN = 104) {
+      const step = (range * 2) / gridN;
+      const Z = new Float64Array((gridN + 1) * (gridN + 1));
+      let finiteCount = 0;
+      let minZ = Infinity;
+      let maxZ = -Infinity;
+
+      const { a, b, c, d, e } = params;
+
+      for (let j = 0; j <= gridN; j++) {
+        const y = -range + j * step;
+        for (let i = 0; i <= gridN; i++) {
+          const x = -range + i * step;
+          let val;
+          try {
+            val = fn(x, y, a, b, c, d, e);
+          } catch (_) {
+            val = NaN;
+          }
+          if (Number.isFinite(val)) {
+            finiteCount++;
+            if (val < minZ) minZ = val;
+            if (val > maxZ) maxZ = val;
+          } else {
+            val = NaN;
+          }
+          Z[j * (gridN + 1) + i] = val;
+        }
+      }
+
+      if (finiteCount < gridN * 4 || minZ >= 0 || maxZ <= 0) {
+        return null;
+      }
+
+      const segments = [];
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      let totalLen = 0;
+
+      function interp(x1, y1, v1, x2, y2, v2) {
+        const denom = v2 - v1;
+        if (!Number.isFinite(denom) || Math.abs(denom) < 1e-12) return [(x1 + x2) * 0.5, (y1 + y2) * 0.5];
+        const t = Math.max(0, Math.min(1, -v1 / denom));
+        return [x1 + t * (x2 - x1), y1 + t * (y2 - y1)];
+      }
+
+      function addSeg(p1, p2) {
+        const dx = p2[0] - p1[0];
+        const dy = p2[1] - p1[1];
+        const len = Math.hypot(dx, dy);
+        if (!Number.isFinite(len) || len === 0 || len > step * 3) return;
+        segments.push([p1[0], p1[1], p2[0], p2[1]]);
+        totalLen += len;
+        if (p1[0] < minX) minX = p1[0];
+        if (p1[0] > maxX) maxX = p1[0];
+        if (p1[1] < minY) minY = p1[1];
+        if (p1[1] > maxY) maxY = p1[1];
+        if (p2[0] < minX) minX = p2[0];
+        if (p2[0] > maxX) maxX = p2[0];
+        if (p2[1] < minY) minY = p2[1];
+        if (p2[1] > maxY) maxY = p2[1];
+      }
+
+      const stride = gridN + 1;
+      for (let j = 0; j < gridN; j++) {
+        const y0 = -range + j * step;
+        const y1 = y0 + step;
+        for (let i = 0; i < gridN; i++) {
+          const x0 = -range + i * step;
+          const x1 = x0 + step;
+          const v0 = Z[j * stride + i];
+          const v1 = Z[j * stride + (i + 1)];
+          const v2 = Z[(j + 1) * stride + (i + 1)];
+          const v3 = Z[(j + 1) * stride + i];
+          if (!Number.isFinite(v0) || !Number.isFinite(v1) || !Number.isFinite(v2) || !Number.isFinite(v3)) continue;
+
+          const idx = (v0 > 0 ? 1 : 0) | (v1 > 0 ? 2 : 0) | (v2 > 0 ? 4 : 0) | (v3 > 0 ? 8 : 0);
+          if (idx === 0 || idx === 15) continue;
+
+          const bEdge = () => interp(x0, y0, v0, x1, y0, v1); // 0-1
+          const rEdge = () => interp(x1, y0, v1, x1, y1, v2); // 1-2
+          const tEdge = () => interp(x0, y1, v3, x1, y1, v2); // 3-2
+          const lEdge = () => interp(x0, y0, v0, x0, y1, v3); // 0-3
+
+          switch (idx) {
+            case 1: case 14: addSeg(lEdge(), bEdge()); break;
+            case 2: case 13: addSeg(bEdge(), rEdge()); break;
+            case 3: case 12: addSeg(lEdge(), rEdge()); break;
+            case 4: case 11: addSeg(rEdge(), tEdge()); break;
+            case 5: {
+              const center = (v0 + v1 + v2 + v3) * 0.25;
+              if (center > 0) { addSeg(lEdge(), tEdge()); addSeg(bEdge(), rEdge()); }
+              else { addSeg(lEdge(), bEdge()); addSeg(rEdge(), tEdge()); }
+              break;
+            }
+            case 6: case 9: addSeg(bEdge(), tEdge()); break;
+            case 7: case 8: addSeg(lEdge(), tEdge()); break;
+            case 10: {
+              const center = (v0 + v1 + v2 + v3) * 0.25;
+              if (center > 0) { addSeg(lEdge(), bEdge()); addSeg(rEdge(), tEdge()); }
+              else { addSeg(lEdge(), tEdge()); addSeg(bEdge(), rEdge()); }
+              break;
+            }
+          }
+        }
+      }
+
+      if (segments.length < 18) return null;
+
+      // Estimate symmetry by evaluating |Z(x,y) - Z(-x,y)| etc.
+      let symX = 0, symY = 0, symO = 0, symCount = 0;
+      const sampleStride = Math.max(1, Math.floor(gridN / 16));
+      for (let j = 0; j <= gridN; j += sampleStride) {
+        const y = -range + j * step;
+        for (let i = 0; i <= gridN; i += sampleStride) {
+          const x = -range + i * step;
+          const v = Z[j * stride + i];
+          const vx = Z[j * stride + (gridN - i)];
+          const vy = Z[(gridN - j) * stride + i];
+          const vo = Z[(gridN - j) * stride + (gridN - i)];
+          if (Number.isFinite(v) && Number.isFinite(vx) && Number.isFinite(vy) && Number.isFinite(vo)) {
+            const s0 = v > 0;
+            if ((vx > 0) === s0) symX++;
+            if ((vy > 0) === s0) symY++;
+            if ((vo > 0) === s0) symO++;
+            symCount++;
+          }
+        }
+      }
+
+      const bestSym = symCount > 0 ? Math.max(symX, symY, symO) / symCount : 0;
+      const spanW = maxX - minX;
+      const spanH = maxY - minY;
+      const bboxRatio = (spanW * spanH) / ((range * 2) * (range * 2));
+      const complexity = totalLen / (range * 2);
+
+      // Rough occupancy to avoid blobs / hyper-noisy fields
+      const aspect = spanH > 0 ? Math.min(spanW / spanH, spanH / spanW) : 0;
+
+      return {
+        segments,
+        metrics: {
+          segCount: segments.length,
+          totalLen,
+          complexity: Number(complexity.toFixed(2)),
+          symPct: Math.round(bestSym * 100),
+          symLabel: symY >= symX && symY >= symO ? 'Eje X' : (symX >= symO ? 'Eje Y' : 'Origen'),
+          bboxRatio: Number(bboxRatio.toFixed(2)),
+          aspect: Number(aspect.toFixed(2))
+        }
+      };
+    }
+
+    function renderContoursToCanvas(canvas, contourData, range = 3.0, showAxes = true, strokeColor = '#18181B') {
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      // Background
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, w, h);
+
+      const pad = 18;
+      const plotW = w - pad * 2;
+      const plotH = h - pad * 2;
+      const toX = (x) => pad + ((x + range) / (range * 2)) * plotW;
+      const toY = (y) => pad + ((range - y) / (range * 2)) * plotH;
+
+      // Subtle axes & grid
+      if (showAxes) {
+        ctx.strokeStyle = '#F0EEE8';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let t = Math.ceil(-range); t <= Math.floor(range); t++) {
+          const px = toX(t);
+          const py = toY(t);
+          ctx.moveTo(px, pad);
+          ctx.lineTo(px, h - pad);
+          ctx.moveTo(pad, py);
+          ctx.lineTo(w - pad, py);
+        }
+        ctx.stroke();
+
+        ctx.strokeStyle = '#D4D1C7';
+        ctx.lineWidth = 1.25;
+        ctx.beginPath();
+        ctx.moveTo(pad, toY(0));
+        ctx.lineTo(w - pad, toY(0));
+        ctx.moveTo(toX(0), pad);
+        ctx.lineTo(toX(0), h - pad);
+        ctx.stroke();
+      }
+
+      if (!contourData) return;
+
+      ctx.strokeStyle = strokeColor;
+      ctx.lineWidth = 2.4;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      for (const s of contourData.segments) {
+        ctx.moveTo(toX(s[0]), toY(s[1]));
+        ctx.lineTo(toX(s[2]), toY(s[3]));
+      }
+      ctx.stroke();
+    }
+
+    function evaluateHeuristic(contourData, styleText) {
+      const m = contourData.metrics;
+      const style = (styleText || '').toLowerCase();
+
+      if (m.segCount < 28 || m.complexity < 0.85) {
+        return { aprobada: false, motivo: 'Trazo demasiado corto o casi lineal.' };
+      }
+      if (m.complexity > 18) {
+        return { aprobada: false, motivo: 'Contorno demasiado saturado o ruidoso.' };
+      }
+      if (m.bboxRatio < 0.04) {
+        return { aprobada: false, motivo: 'Figura muy pequeña en el dominio [-3, 3].' };
+      }
+      if (m.aspect < 0.22) {
+        return { aprobada: false, motivo: 'Demasiado aplastada en una dirección.' };
+      }
+
+      let score = 0;
+      const razones = [];
+
+      if (m.symPct >= 86) {
+        score += 2;
+        razones.push(`alta simetría (${m.symPct}%, ${m.symLabel})`);
+      } else if (m.symPct >= 72) {
+        score += 1;
+        razones.push(`buen balance (${m.symPct}%)`);
+      }
+
+      if (m.complexity >= 2.6 && m.complexity <= 10.5) {
+        score += 2;
+        razones.push('buena riqueza de bucles');
+      } else if (m.complexity >= 1.8 && m.complexity <= 14) {
+        score += 1;
+      }
+
+      if (m.aspect >= 0.55) {
+        score += 1;
+        razones.push('proporciones armónicas');
+      }
+
+      const needsStrongSym = style.includes('simét') || style.includes('simet') || style.includes('radial');
+      const threshold = needsStrongSym ? 3 : 2;
+
+      if (score >= threshold) {
+        const cap = razones.length ? razones.join(' · ') : 'curva limpia y equilibrada';
+        return { aprobada: true, motivo: cap.charAt(0).toUpperCase() + cap.slice(1) + '.' };
+      }
+      return { aprobada: false, motivo: 'Estética simple o baja simetría para el estilo pedido.' };
+    }
+
+    // ------------------------------------------------------------------
+    // Gemini API Calls (optional, direct browser REST)
+    // ------------------------------------------------------------------
+    function parseCleanJson(raw) {
+      const cleaned = String(raw || '')
+        .trim()
+        .replace(/^```(?:json)?\s*/i, '')
+        .replace(/\s*```$/, '');
+      return JSON.parse(cleaned);
+    }
+
+    async function geminiGenerateTemplate(apiKey, estilo) {
+      const prompt = `Eres un experto en geometría algebraica. Propón UNA ecuación implícita en x e y usando exactamente los 5 parámetros enteros: a, b, c, d, e.
+Debe ser compatible con sintaxis de Python/NumPy (usa ** para potencias, np.sin, np.cos, np.abs, etc.) y fácil de escribir en GeoGebra.
+Ejemplo de formato: (x**a + y**b)**c - (x**d - y**e)
+Estilo buscado: ${estilo}
+
+Responde ÚNICAMENTE en formato JSON válido con estas dos claves:
+{
+  "expresion_py": "(x**a + y**b)**c - (x**d - y**e)",
+  "valores_sugeridos": {
+    "a": [1, 2, 3],
+    "b": [1, 2, 3],
+    "c": [1, 2],
+    "d": [1, 2, 3],
+    "e": [1, 2, 3]
+  }
+}`;
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: { responseMimeType: 'application/json' }
+        })
+      });
+      if (!res.ok) {
+        const errTxt = await res.text();
+        throw new Error(`HTTP ${res.status}: ${errTxt.slice(0, 120)}`);
+      }
+      const data = await res.json();
+      const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!text) throw new Error('Gemini no devolvió JSON.');
+      return parseCleanJson(text);
+    }
+
+    async function geminiEvaluateCurve(apiKey, dataUrl, estilo) {
+      const base64 = dataUrl.split(',')[1];
+      const prompt = `Analiza esta curva matemática. Busco contornos limpios, interesantes y estéticos (${estilo}).
+Descarta líneas rectas simples, puntos aislados, manchas llenas de ruido o figuras triviales.
+Responde solo con JSON: {"aprobada": true, "motivo": "breve razón en español"}`;
+
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{
+            parts: [
+              { inlineData: { mimeType: 'image/png', data: base64 } },
+              { text: prompt }
+            ]
+          }],
+          generationConfig: { responseMimeType: 'application/json' }
+        })
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+      return parseCleanJson(text);
+    }
+
+    // ------------------------------------------------------------------
+    // Combinatorics Helpers
+    // ------------------------------------------------------------------
+    function normalizeIntList(val) {
+      if (Array.isArray(val) && val.length) {
+        return val.map((v) => parseInt(v, 10)).filter((v) => Number.isFinite(v));
+      }
+      if (Number.isFinite(Number(val))) return [parseInt(val, 10)];
+      return [1, 2];
+    }
+
+    function cartesianShuffle(ranges, limit) {
+      const lists = ['a', 'b', 'c', 'd', 'e'].map((k) => {
+        const arr = normalizeIntList(ranges[k]);
+        return arr.length ? arr : [1, 2];
+      });
+      let prod = [[]];
+      for (const l of lists) {
+        const next = [];
+        for (const p of prod) {
+          for (const item of l) {
+            next.push([...p, item]);
+          }
+        }
+        prod = next;
+        // Safety cap if AI returns huge ranges
+        if (prod.length > 2500) {
+          for (let i = prod.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [prod[i], prod[j]] = [prod[j], prod[i]];
+          }
+          prod = prod.slice(0, 600);
+        }
+      }
+      for (let i = prod.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [prod[i], prod[j]] = [prod[j], prod[i]];
+      }
+      return prod.slice(0, limit).map((tuple) => ({
+        a: tuple[0], b: tuple[1], c: tuple[2], d: tuple[3], e: tuple[4]
+      }));
+    }
+
+    // ------------------------------------------------------------------
+    // Rendering Results Gallery
+    // ------------------------------------------------------------------
+    function renderGallery() {
+      const grid = $('results-grid');
+      const empty = $('empty-state');
+      const approvedCount = state.results.filter((r) => r.approved).length;
+      $('stats-approved').textContent = `${approvedCount} aprobadas`;
+      $('stats-tested').textContent = `${state.results.length} válidas`;
+
+      const visible = state.filterApprovedOnly
+        ? state.results.filter((r) => r.approved)
+        : state.results;
+
+      grid.innerHTML = '';
+      if (visible.length === 0) {
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+
+      for (const item of visible) {
+        const card = document.createElement('article');
+        card.className = `card-surface rounded-2xl overflow-hidden flex flex-col ${item.approved ? '' : 'opacity-75'}`;
+
+        const badge = item.approved
+          ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">Aprobada</span>`
+          : `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-zinc-100 text-zinc-600 border border-zinc-200">Descartada</span>`;
+
+        card.innerHTML = `
+          <div class="relative bg-white border-b border-[#EFECE5] p-3 flex items-center justify-center">
+            <img src="${item.dataUrl}" alt="${item.equation}" class="w-full max-w-[260px] h-auto aspect-square object-contain rounded-lg" />
+            <div class="absolute top-2.5 right-2.5">${badge}</div>
+            <div class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-full text-[10px] font-mono bg-zinc-900/5 text-zinc-600">
+              ${item.metrics.symPct}% sim
+            </div>
+          </div>
+          <div class="p-3.5 flex-1 flex flex-col justify-between gap-3">
+            <div class="space-y-2">
+              <div class="bg-[#F7F6F2] border border-[#E6E3DC] rounded-xl px-2.5 py-2 font-mono text-[11px] sm:text-xs text-zinc-900 break-all leading-snug">
+                ${escapeHtml(item.equation)}
+              </div>
+              <p class="text-[11px] text-zinc-500 leading-snug">${escapeHtml(item.reason)}</p>
+            </div>
+            <div class="flex items-center gap-2 pt-1">
+              <button type="button" data-copy-id="${item.id}" class="flex-1 py-1.5 px-2.5 rounded-lg bg-[#3730A3] hover:bg-[#312E81] text-white text-xs font-medium transition">
+                Copiar ecuación
+              </button>
+              <button type="button" data-edit-id="${item.id}" class="py-1.5 px-2.5 rounded-lg bg-white border border-[#E6E3DC] hover:border-[#3730A3] hover:text-[#3730A3] text-zinc-700 text-xs font-medium transition">
+                Editar
+              </button>
+            </div>
+          </div>
+        `;
+        grid.appendChild(card);
+      }
+
+      grid.querySelectorAll('[data-copy-id]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const it = state.results.find((r) => r.id === btn.dataset.copyId);
+          if (it) copyText(it.equation, 'Ecuación copiada para GeoGebra');
+        });
+      });
+
+      grid.querySelectorAll('[data-edit-id]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const it = state.results.find((r) => r.id === btn.dataset.editId);
+          if (it) openEditor(it);
+        });
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // ------------------------------------------------------------------
+    // Main Generation Pipeline
+    // ------------------------------------------------------------------
+    async function runGeneration() {
+      if (state.isRunning) return;
+      state.isRunning = true;
+      showAlert('');
+
+      const btn = $('generate-btn');
+      const spinner = $('gen-spinner');
+      const btnLabel = $('gen-btn-label');
+      const progWrap = $('progress-wrap');
+      const progBar = $('progress-bar');
+      const progPct = $('progress-pct');
+      const statusMsg = $('status-message');
+
+      btn.disabled = true;
+      spinner.classList.remove('hidden');
+      btnLabel.textContent = 'Explorando curvas...';
+      progWrap.classList.remove('hidden');
+      progBar.style.width = '5%';
+      progPct.textContent = '5%';
+
+      const apiKey = $('api-key-input').value.trim();
+      const styleText = $('style-input').value.trim() || 'simétrica, con bucles cerrados';
+      const maxTests = parseInt($('max-tests-slider').value, 10) || 12;
+      const showAxes = $('show-axes-toggle').checked;
+      const selectedTplId = $('template-select').value;
+
+      let chosenExpr = '';
+      let chosenRanges = {};
+      let chosenRange = 3.0;
+      let usingGemini = Boolean(apiKey);
+
+      try {
+        if (usingGemini) {
+          statusMsg.textContent = '1/3 · Gemini está diseñando una plantilla algebraica...';
+          try {
+            const datos = await geminiGenerateTemplate(apiKey, styleText);
+            chosenExpr = datos.expresion_py;
+            chosenRanges = datos.valores_sugeridos || { a: [2, 3], b: [2, 3], c: [1, 2], d: [1, 2, 3], e: [1, 2, 3] };
+            chosenRange = 3.0;
+            // Verify expression compiles before iterating
+            compileImplicitFn(chosenExpr);
+          } catch (err) {
+            usingGemini = false;
+            showAlert(`No se pudo conectar con Gemini (${err.message}). Se ejecutó el motor local con plantillas curadas.`, 'warn');
+          }
+        }
+
+        if (!usingGemini) {
+          const tpl = selectedTplId === 'random'
+            ? CURATED_TEMPLATES[Math.floor(Math.random() * CURATED_TEMPLATES.length)]
+            : CURATED_TEMPLATES.find((t) => t.id === selectedTplId) || CURATED_TEMPLATES[0];
+          chosenExpr = tpl.expr;
+          chosenRanges = tpl.ranges;
+          chosenRange = tpl.range;
+        }
+
+        state.expr = chosenExpr;
+        state.range = chosenRange;
+        $('active-template-label').textContent = `${chosenExpr.replace(/\*\*/g, '^').replace(/\bnp\./g, '')} = 0`;
+
+        const fn = compileImplicitFn(chosenExpr);
+        const combos = cartesianShuffle(chosenRanges, maxTests);
+        const offscreen = document.createElement('canvas');
+        offscreen.width = 360;
+        offscreen.height = 360;
+
+        state.results = [];
+        renderGallery();
+
+        for (let i = 0; i < combos.length; i++) {
+          const params = combos[i];
+          const pct = Math.round(10 + ((i + 1) / combos.length) * 90);
+          progBar.style.width = `${pct}%`;
+          progPct.textContent = `${pct}%`;
+          statusMsg.textContent = usingGemini
+            ? `2/3 · Evaluando con Gemini Vision (${i + 1}/${combos.length})...`
+            : `2/3 · Iterando contornos y filtrando estética (${i + 1}/${combos.length})...`;
+
+          const contourData = extractContours(fn, params, chosenRange, 100);
+          if (!contourData) continue;
+
+          renderContoursToCanvas(offscreen, contourData, chosenRange, showAxes, '#18181B');
+          const dataUrl = offscreen.toDataURL('image/png');
+
+          let verdict;
+          if (usingGemini) {
+            try {
+              verdict = await geminiEvaluateCurve(apiKey, dataUrl, styleText);
+            } catch (_) {
+              verdict = evaluateHeuristic(contourData, styleText);
+            }
+          } else {
+            verdict = evaluateHeuristic(contourData, styleText);
+          }
+
+          state.results.push({
+            id: `curve-${Date.now()}-${i}`,
+            expr: chosenExpr,
+            range: chosenRange,
+            params,
+            equation: formatGeoGebra(chosenExpr, params),
+            dataUrl,
+            approved: Boolean(verdict?.aprobada),
+            reason: verdict?.motivo || (verdict?.aprobada ? 'Estética aprobada.' : 'Descartada por el filtro.'),
+            metrics: contourData.metrics
+          });
+
+          renderGallery();
+          // Yield to UI for smooth progress bar
+          await new Promise((r) => setTimeout(r, usingGemini ? 80 : 18));
+        }
+
+        const approvedTotal = state.results.filter((r) => r.approved).length;
+        statusMsg.textContent = `Listo · ${approvedTotal} curvas aprobadas de ${combos.length} combinaciones probadas.`;
+      } catch (err) {
+        showAlert(`Error al procesar la plantilla: ${err.message}`, 'error');
+        statusMsg.textContent = 'Proceso detenido.';
+      } finally {
+        state.isRunning = false;
+        btn.disabled = false;
+        spinner.classList.add('hidden');
+        btnLabel.textContent = 'Generar y Filtrar Ecuaciones';
+      }
+    }
+
+    // ------------------------------------------------------------------
+    // Interactive Curve Editor Modal
+    // ------------------------------------------------------------------
+    function openEditor(item) {
+      state.editorItem = {
+        expr: item.expr,
+        params: { ...item.params },
+        range: item.range || 3.0
+      };
+      $('editor-modal').classList.remove('hidden');
+      $('editor-modal').classList.add('flex');
+      buildEditorSliders();
+      updateEditorView();
+    }
+
+    function closeEditor() {
+      $('editor-modal').classList.add('hidden');
+      $('editor-modal').classList.remove('flex');
+      state.editorItem = null;
+    }
+
+    function buildEditorSliders() {
+      const wrap = $('editor-sliders');
+      wrap.innerHTML = '';
+      for (const k of ['a', 'b', 'c', 'd', 'e']) {
+        const val = state.editorItem.params[k];
+        const min = Math.min(-3, val - 2);
+        const max = Math.max(6, val + 2);
+        const row = document.createElement('div');
+        row.className = 'space-y-1';
+        row.innerHTML = `
+          <div class="flex items-center justify-between text-xs">
+            <label for="slider-param-${k}" class="font-mono font-semibold text-zinc-700">${k}</label>
+            <span id="val-param-${k}" class="font-mono font-semibold text-[#3730A3]">${val}</span>
+          </div>
+          <input id="slider-param-${k}" type="range" min="${min}" max="${max}" step="1" value="${val}" class="w-full cursor-pointer" />
+        `;
+        wrap.appendChild(row);
+
+        row.querySelector('input').addEventListener('input', (e) => {
+          const v = parseInt(e.target.value, 10);
+          state.editorItem.params[k] = v;
+          $(`val-param-${k}`).textContent = String(v);
+          updateEditorView();
+        });
+      }
+      $('editor-range-slider').value = String(state.editorItem.range);
+      $('editor-range-val').textContent = state.editorItem.range.toFixed(1);
+    }
+
+    function updateEditorView() {
+      if (!state.editorItem) return;
+      const { expr, params, range } = state.editorItem;
+      const eq = formatGeoGebra(expr, params);
+      $('editor-equation').textContent = eq;
+
+      const canvas = $('editor-canvas');
+      let contourData = null;
+      try {
+        const fn = compileImplicitFn(expr);
+        contourData = extractContours(fn, params, range, 128);
+      } catch (_) {
+        contourData = null;
+      }
+      renderContoursToCanvas(canvas, contourData, range, $('show-axes-toggle').checked, '#3730A3');
+
+      const metricsEl = $('editor-metrics');
+      if (contourData) {
+        const m = contourData.metrics;
+        metricsEl.innerHTML = `
+          <div class="bg-[#FAFAF8] border border-[#E6E3DC] rounded-xl px-3 py-2">
+            <div class="text-[10px] text-zinc-500">Simetría aprox.</div>
+            <div class="font-semibold text-zinc-900">${m.symPct}% (${m.symLabel})</div>
+          </div>
+          <div class="bg-[#FAFAF8] border border-[#E6E3DC] rounded-xl px-3 py-2">
+            <div class="text-[10px] text-zinc-500">Complejidad</div>
+            <div class="font-semibold text-zinc-900">${m.complexity} · ${m.segCount} seg</div>
+          </div>
+        `;
+      } else {
+        metricsEl.innerHTML = `
+          <div class="col-span-2 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 text-amber-800">
+            Sin contorno visible en [-${range}, ${range}]. Prueba cambiar un parámetro o ampliar el rango.
+          </div>
+        `;
+      }
+    }
+
+    // ------------------------------------------------------------------
+    // Init & Event Wiring
+    // ------------------------------------------------------------------
+    function init() {
+      // Populate template select
+      const sel = $('template-select');
+      for (const tpl of CURATED_TEMPLATES) {
+        const opt = document.createElement('option');
+        opt.value = tpl.id;
+        opt.textContent = tpl.name;
+        sel.appendChild(opt);
+      }
+
+      // Populate Streamlit code block
+      $('app-code').textContent = STREAMLIT_APP_CODE;
+
+      // Tabs
+      $('tab-explorer').addEventListener('click', () => {
+        $('view-explorer').classList.remove('hidden');
+        $('view-deploy').classList.add('hidden');
+        $('tab-explorer').className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition bg-white text-zinc-900 shadow-sm';
+        $('tab-deploy').className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition text-zinc-600 hover:text-zinc-900';
+      });
+      $('tab-deploy').addEventListener('click', () => {
+        $('view-deploy').classList.remove('hidden');
+        $('view-explorer').classList.add('hidden');
+        $('tab-deploy').className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition bg-white text-zinc-900 shadow-sm';
+        $('tab-explorer').className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition text-zinc-600 hover:text-zinc-900';
+      });
+
+      // API Key input updates mode badge
+      $('api-key-input').addEventListener('input', (e) => {
+        const hasKey = e.target.value.trim().length > 10;
+        const badge = $('mode-badge');
+        if (hasKey) {
+          badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-indigo-50 text-[#3730A3] border border-indigo-200';
+          badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-[#3730A3]"></span>Gemini 2.5 activo';
+        } else {
+          badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200';
+          badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Local instantáneo';
+        }
+      });
+
+      $('toggle-key-btn').addEventListener('click', () => {
+        const inp = $('api-key-input');
+        inp.type = inp.type === 'password' ? 'text' : 'password';
+      });
+
+      // Style chips
+      document.querySelectorAll('.style-chip').forEach((chip) => {
+        chip.addEventListener('click', () => {
+          $('style-input').value = chip.dataset.style;
+        });
+      });
+
+      // Slider readout
+      $('max-tests-slider').addEventListener('input', (e) => {
+        $('max-tests-val').textContent = e.target.value;
+      });
+
+      // Filter toggles
+      $('show-only-approved').addEventListener('click', () => {
+        state.filterApprovedOnly = true;
+        $('show-only-approved').className = 'px-3 py-1.5 text-xs font-medium rounded-lg border border-[#3730A3] bg-indigo-50 text-[#3730A3]';
+        $('show-all-valid').className = 'px-3 py-1.5 text-xs font-medium rounded-lg border border-[#E6E3DC] bg-white text-zinc-600 hover:text-zinc-900';
+        renderGallery();
+      });
+      $('show-all-valid').addEventListener('click', () => {
+        state.filterApprovedOnly = false;
+        $('show-all-valid').className = 'px-3 py-1.5 text-xs font-medium rounded-lg border border-[#3730A3] bg-indigo-50 text-[#3730A3]';
+        $('show-only-approved').className = 'px-3 py-1.5 text-xs font-medium rounded-lg border border-[#E6E3DC] bg-white text-zinc-600 hover:text-zinc-900';
+        renderGallery();
+      });
+
+      // Generate button
+      $('generate-btn').addEventListener('click', runGeneration);
+
+      // Modal events
+      $('close-modal-btn').addEventListener('click', closeEditor);
+      $('editor-modal').addEventListener('click', (e) => {
+        if (e.target === $('editor-modal')) closeEditor();
+      });
+      $('editor-range-slider').addEventListener('input', (e) => {
+        if (!state.editorItem) return;
+        state.editorItem.range = parseFloat(e.target.value);
+        $('editor-range-val').textContent = state.editorItem.range.toFixed(1);
+        updateEditorView();
+      });
+      $('editor-copy-btn').addEventListener('click', () => {
+        copyText($('editor-equation').textContent, 'Ecuación copiada para GeoGebra');
+      });
+      $('editor-download-btn').addEventListener('click', () => {
+        const url = $('editor-canvas').toDataURL('image/png');
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'curva-geogebra.png';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+      });
+
+      // Deploy buttons
+      $('copy-req-btn').addEventListener('click', () => copyText($('req-code').textContent, 'requirements.txt copiado'));
+      $('download-req-btn').addEventListener('click', () => downloadTextFile('requirements.txt', $('req-code').textContent));
+      $('copy-app-btn').addEventListener('click', () => copyText(STREAMLIT_APP_CODE, 'app.py copiado'));
+      $('download-app-btn').addEventListener('click', () => downloadTextFile('app.py', STREAMLIT_APP_CODE));
+
+      // Seed initial rich gallery using the user's exact example template
+      seedInitialGallery();
+    }
+
+    function seedInitialGallery() {
+      const tpl = CURATED_TEMPLATES[2]; // lemniscate-hybrid gives gorgeous immediate loops
+      state.expr = tpl.expr;
+      state.range = tpl.range;
+      $('active-template-label').textContent = `${tpl.expr.replace(/\*\*/g, '^')} = 0`;
+
+      const fn = compileImplicitFn(tpl.expr);
+      const presets = [
+        { a: 2, b: 2, c: 2, d: 2, e: 0 },
+        { a: 2, b: 2, c: 3, d: 2, e: 1 },
+        { a: 2, b: 3, c: 2, d: 2, e: 2 },
+        { a: 2, b: 1, c: 4, d: 2, e: 1 },
+        { a: 3, b: 2, c: 2, d: 2, e: 1 },
+        { a: 2, b: 2, c: 2, d: 3, e: 2 }
+      ];
+
+      const offscreen = document.createElement('canvas');
+      offscreen.width = 360;
+      offscreen.height = 360;
+
+      state.results = [];
+      presets.forEach((params, idx) => {
+        const contourData = extractContours(fn, params, tpl.range, 100);
+        if (!contourData) return;
+        renderContoursToCanvas(offscreen, contourData, tpl.range, true, '#18181B');
+        const verdict = evaluateHeuristic(contourData, 'simétrica, con bucles cerrados');
+        state.results.push({
+          id: `seed-${idx}`,
+          expr: tpl.expr,
+          range: tpl.range,
+          params,
+          equation: formatGeoGebra(tpl.expr, params),
+          dataUrl: offscreen.toDataURL('image/png'),
+          approved: true,
+          reason: verdict.aprobada ? verdict.motivo : 'Curva inicial con lazos y alta simetría.',
+          metrics: contourData.metrics
+        });
+      });
+
+      renderGallery();
+    }
+
+    init();
+  </script>
+</body>
+</html>

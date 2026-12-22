@@ -1,0 +1,35 @@
+# Explorador de Curvas IA
+
+Generador de curvas implícitas estéticas, con ecuaciones listas para copiar en GeoGebra.
+
+El programa toma una plantilla algebraica con cinco parámetros enteros (`a, b, c, d, e`), prueba combinaciones al azar, dibuja cada curva y conserva las que pasan un filtro estético.
+
+## Contenido
+
+| Archivo | Descripción |
+| --- | --- |
+| `index.html` | Versión web. Funciona en el navegador, con o sin clave de Gemini. |
+| `app.py` | Versión para Streamlit. Necesita una clave de Google AI Studio. |
+| `requirements.txt` | Dependencias de la versión para Streamlit. |
+
+## Versión web
+
+Descarga `index.html` y ábrelo en el navegador. Necesita conexión a internet para cargar los estilos y las fuentes.
+
+- **Sin clave:** usa seis plantillas incluidas y un filtro geométrico local (simetría, complejidad y proporciones).
+- **Con clave de Google AI Studio:** Gemini propone la plantilla y evalúa cada curva.
+
+Cada curva se puede ajustar en el editor, copiar como ecuación o descargar como PNG.
+
+## Versión Streamlit
+
+```bash
+pip install -r requirements.txt
+streamlit run app.py
+```
+
+Para publicarla en Streamlit Community Cloud, selecciona este repositorio y elige `app.py` como archivo principal.
+
+## Clave de API
+
+La clave se escribe en la interfaz al usar el programa. No la guardes en el código ni la subas al repositorio.
