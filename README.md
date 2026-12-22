@@ -19,6 +19,8 @@ Descarga `index.html` y ábrelo en el navegador. Necesita conexión a internet p
 - **Sin clave:** usa seis plantillas incluidas y un filtro geométrico local (simetría, complejidad y proporciones).
 - **Con clave de Google AI Studio:** Gemini propone la plantilla y evalúa cada curva.
 
+En la versión publicada, cada curva tiene un botón de me gusta que la suma a «Favoritas del público», un carrusel compartido por todos los visitantes. Esa sección necesita el servidor del sitio, por lo que no aparece en el archivo descargado.
+
 Cada curva se puede ajustar en el editor, copiar como ecuación o descargar como PNG.
 
 ## Versión Streamlit

@@ -79,6 +79,28 @@
   <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
     <!-- VIEW 1: EXPLORER -->
     <div id="view-explorer" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <!-- Favoritas del público (solo aparece si la página tiene servidor de likes) -->
+      <details id="favs" class="hidden lg:col-span-12 bg-white border border-[#E6E3DC] rounded-2xl shadow-sm">
+        <summary class="px-4 sm:px-5 py-3.5 cursor-pointer select-none text-sm font-semibold text-zinc-800">
+          <span class="text-rose-600">♥</span> Favoritas del público
+          <span id="favs-count" class="ml-1 px-2 py-0.5 rounded-full text-xs font-medium bg-rose-50 text-rose-700 border border-rose-100">0</span>
+        </summary>
+        <div class="px-4 sm:px-5 pb-5 border-t border-[#EFECE5] pt-4">
+          <p id="favs-empty" class="text-sm text-zinc-600">Todavía no hay favoritas. Genera curvas y dale me gusta a la que más te guste.</p>
+          <div id="favs-carousel" class="hidden max-w-sm mx-auto space-y-3" role="group" aria-label="Carrusel de curvas favoritas">
+            <div class="overflow-hidden rounded-xl border border-[#E6E3DC]">
+              <div id="favs-track" class="flex" style="transition: transform 0.45s ease"></div>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <button id="favs-prev" type="button" aria-label="Curva anterior" class="w-11 h-11 rounded-xl border border-[#E6E3DC] bg-white text-zinc-700 hover:border-[#3730A3] hover:text-[#3730A3] transition">←</button>
+              <button id="favs-pause" type="button" class="flex-1 h-11 rounded-xl border border-[#E6E3DC] bg-white text-sm font-medium text-zinc-700 hover:border-[#3730A3] hover:text-[#3730A3] transition">❚❚ Detener</button>
+              <span id="favs-pos" class="font-mono text-xs text-zinc-600 w-14 text-center">1/1</span>
+              <button id="favs-next" type="button" aria-label="Curva siguiente" class="w-11 h-11 rounded-xl border border-[#E6E3DC] bg-white text-zinc-700 hover:border-[#3730A3] hover:text-[#3730A3] transition">→</button>
+            </div>
+          </div>
+        </div>
+      </details>
+
       <!-- Sidebar Controls -->
       <aside class="lg:col-span-4 xl:col-span-3 space-y-4 lg:sticky lg:top-24">
         <div class="bg-white border border-[#E6E3DC] rounded-2xl p-5 space-y-5 shadow-sm">
@@ -332,6 +354,7 @@ pillow</pre>
               Copiar para GeoGebra
             </button>
           </div>
+          <div id="editor-like" class="flex justify-center"></div>
         </div>
 
         <div class="space-y-4">
@@ -1134,6 +1157,7 @@ Responde solo con JSON: {"aprobada": true, "motivo": "breve razón en español"}
               <button type="button" data-edit-id="${item.id}" class="py-1.5 px-2.5 rounded-lg bg-white border border-[#E6E3DC] hover:border-[#3730A3] hover:text-[#3730A3] text-zinc-700 text-xs font-medium transition">
                 Editar
               </button>
+              ${likeButtonHtml(item.expr, item.params, item.range)}
             </div>
           </div>
         `;
@@ -1153,6 +1177,151 @@ Responde solo con JSON: {"aprobada": true, "motivo": "breve razón en español"}
           if (it) openEditor(it);
         });
       });
+      paintLikes();
+    }
+
+    // ------------------------------------------------------------------
+    // Favoritas del público: likes compartidos y carrusel automático
+    // ------------------------------------------------------------------
+    const FAV_API = '/api/curvas/';
+    const FAV_MS = 2000;
+    const favs = { on: false, list: [], byKey: new Map(), idx: 0, paused: false, timer: null };
+
+    const favKey = (expr, params) => formatGeoGebra(String(expr).replace(/\^/g, '**').replace(/=\s*0\s*$/, ''), params).replace(/\s+/g, '');
+
+    // Una favorita llega de otra persona: solo se compila si son números, variables y funciones conocidas
+    function isSafeExpr(expr) {
+      const rest = String(expr)
+        .replace(/\bnp\.(?:arcsin|arccos|arctan|sinh|cosh|tanh|sin|cos|tan|abs|exp|sqrt|log|sign|pi|power|minimum|maximum)\b/g, ' ')
+        .replace(/\b(?:[xyabcde]|\d+(?:\.\d+)?)\b/g, ' ');
+      return /^[\s+\-*\/(),]*$/.test(rest);
+    }
+
+    function likeButtonHtml(expr, params, range) {
+      const data = escapeHtml(JSON.stringify({ expr, params, rango: range }));
+      return `<button type="button" data-like="${data}" aria-pressed="false" aria-label="Me gusta" class="hidden shrink-0 py-1.5 px-2.5 rounded-lg border text-xs font-medium transition disabled:opacity-60"></button>`;
+    }
+
+    function paintLikes() {
+      document.querySelectorAll('[data-like]').forEach((btn) => {
+        const { expr, params } = JSON.parse(btn.dataset.like);
+        const f = favs.byKey.get(favKey(expr, params));
+        const mine = Boolean(f && f.mia);
+        btn.classList.toggle('hidden', !favs.on);
+        for (const c of ['bg-rose-50', 'text-rose-700', 'border-rose-200']) btn.classList.toggle(c, mine);
+        for (const c of ['bg-white', 'text-zinc-700', 'border-[#E6E3DC]']) btn.classList.toggle(c, !mine);
+        btn.setAttribute('aria-pressed', String(mine));
+        btn.textContent = `${mine ? '♥' : '♡'} ${f ? f.likes : 'Me gusta'}`;
+      });
+    }
+
+    async function loadFavs() {
+      try {
+        const res = await fetch(FAV_API + 'favoritas');
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        const actual = favs.list[favs.idx];
+        favs.list = data.favoritas.filter((f) => isSafeExpr(f.expr));
+        favs.byKey = new Map(favs.list.map((f) => [favKey(f.expr, f.params), f]));
+        favs.on = true;
+        const pos = actual ? favs.list.findIndex((f) => favKey(f.expr, f.params) === favKey(actual.expr, actual.params)) : 0;
+        favs.idx = pos >= 0 ? pos : Math.min(favs.idx, Math.max(0, favs.list.length - 1));
+        renderFavs();
+      } catch (_) {
+        // Sin servidor de likes (por ejemplo, el archivo descargado): la sección queda oculta
+        if (!favs.on) $('favs').classList.add('hidden');
+      }
+      paintLikes();
+    }
+
+    function renderFavs() {
+      $('favs').classList.remove('hidden');
+      $('favs-count').textContent = String(favs.list.length);
+      $('favs-empty').classList.toggle('hidden', favs.list.length > 0);
+      $('favs-carousel').classList.toggle('hidden', favs.list.length === 0);
+      const track = $('favs-track');
+      track.innerHTML = favs.list.map((f) => `
+        <article class="w-full shrink-0 bg-white">
+          <canvas width="380" height="380" class="block w-full aspect-square"></canvas>
+          <div class="p-3.5 space-y-3 border-t border-[#EFECE5]">
+            <p class="font-mono text-xs text-zinc-900 break-all leading-snug min-h-[2.75em]">${escapeHtml(formatGeoGebra(f.expr, f.params))}</p>
+            <div class="flex items-center gap-2">
+              <button type="button" data-fav-copy class="flex-1 py-1.5 px-2.5 rounded-lg bg-[#3730A3] hover:bg-[#312E81] text-white text-xs font-medium transition">Copiar a GeoGebra</button>
+              ${likeButtonHtml(f.expr, f.params, f.rango)}
+            </div>
+          </div>
+        </article>`).join('');
+      [...track.children].forEach((el, i) => {
+        const f = favs.list[i];
+        el.querySelector('[data-fav-copy]').addEventListener('click', () => copyText(formatGeoGebra(f.expr, f.params), 'Ecuación copiada para GeoGebra'));
+      });
+      goToFav(favs.idx);
+    }
+
+    function goToFav(i) {
+      const n = favs.list.length;
+      if (!n) { scheduleFavs(); return; }
+      favs.idx = ((i % n) + n) % n;
+      const track = $('favs-track');
+      track.style.transform = `translateX(-${favs.idx * 100}%)`;
+      [...track.children].forEach((el, k) => { el.inert = k !== favs.idx; });
+      $('favs-pos').textContent = `${favs.idx + 1}/${n}`;
+      drawFav(favs.idx);
+      drawFav((favs.idx + 1) % n);
+      scheduleFavs();
+    }
+
+    // Cada curva se dibuja la primera vez que le toca aparecer
+    function drawFav(i) {
+      const canvas = $('favs-track').children[i].querySelector('canvas');
+      if (canvas.dataset.ok || !$('favs').open) return;
+      canvas.dataset.ok = '1';
+      const f = favs.list[i];
+      let contour = null;
+      try { contour = extractContours(compileImplicitFn(f.expr), f.params, f.rango, 128); } catch (_) { contour = null; }
+      renderContoursToCanvas(canvas, contour, f.rango, true, '#3730A3');
+    }
+
+    function scheduleFavs() {
+      clearTimeout(favs.timer);
+      $('favs-pause').textContent = favs.paused ? '▶ Reanudar' : '❚❚ Detener';
+      if (favs.paused || !$('favs').open || document.hidden || favs.list.length < 2) return;
+      favs.timer = setTimeout(() => goToFav(favs.idx + 1), FAV_MS);
+    }
+
+    async function toggleLike(btn) {
+      const item = JSON.parse(btn.dataset.like);
+      const quitar = btn.getAttribute('aria-pressed') === 'true';
+      btn.disabled = true;
+      try {
+        const res = await fetch(FAV_API + 'like', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ...item, quitar })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'No se pudo guardar tu me gusta.');
+        await loadFavs();
+        showToast(quitar ? 'Quitaste tu me gusta' : 'Agregada a Favoritas del público');
+      } catch (err) {
+        showToast(err instanceof TypeError ? 'Sin conexión. Intenta de nuevo.' : err.message);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function initFavs() {
+      favs.paused = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      $('favs').addEventListener('toggle', () => goToFav(0));
+      $('favs-pause').addEventListener('click', () => { favs.paused = !favs.paused; scheduleFavs(); });
+      $('favs-prev').addEventListener('click', () => goToFav(favs.idx - 1));
+      $('favs-next').addEventListener('click', () => goToFav(favs.idx + 1));
+      document.addEventListener('visibilitychange', scheduleFavs);
+      document.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-like]');
+        if (btn) toggleLike(btn);
+      });
+      loadFavs();
     }
 
     function escapeHtml(str) {
@@ -1346,6 +1515,8 @@ Responde solo con JSON: {"aprobada": true, "motivo": "breve razón en español"}
       const { expr, params, range } = state.editorItem;
       const eq = formatGeoGebra(expr, params);
       $('editor-equation').textContent = eq;
+      $('editor-like').innerHTML = likeButtonHtml(expr, params, range);
+      paintLikes();
 
       const canvas = $('editor-canvas');
       let contourData = null;
@@ -1488,6 +1659,7 @@ Responde solo con JSON: {"aprobada": true, "motivo": "breve razón en español"}
 
       // Seed initial rich gallery using the user's exact example template
       seedInitialGallery();
+      initFavs();
     }
 
     function seedInitialGallery() {
