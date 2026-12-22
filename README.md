@@ -16,10 +16,12 @@ El programa toma una plantilla algebraica con cinco parámetros enteros (`a, b, 
 
 Descarga `index.html` y ábrelo en el navegador. Necesita conexión a internet para cargar los estilos y las fuentes.
 
-- **Sin clave:** usa seis plantillas incluidas y un filtro geométrico local (simetría, complejidad y proporciones).
+- **Sin clave:** mezcla más de 20 familias de curvas incluidas y un filtro geométrico local (simetría, complejidad y proporciones).
 - **Con clave de Google AI Studio:** Gemini propone la plantilla y evalúa cada curva.
 
 En la versión publicada, cada curva tiene un botón de me gusta que la suma a «Favoritas del público», un carrusel compartido por todos los visitantes. Esa sección necesita el servidor del sitio, por lo que no aparece en el archivo descargado.
+
+El generador compara la forma de cada curva y descarta las lemniscatas, las que ya están en Favoritas y las que se parecen mucho a otras ya mostradas.
 
 Cada curva se puede ajustar en el editor, copiar como ecuación o descargar como PNG.
 
