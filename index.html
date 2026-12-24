@@ -7,53 +7,73 @@
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inconsolata:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
-    body {
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-      background-color: #F7F6F2;
-      color: #18181B;
+    /* Estilo retro de la página de Liam Rassvet. Consolas donde existe (Windows); si no, Inconsolata (Android, Mac, Linux). */
+    body, .font-mono, button, input, select {
+      font-family: Consolas, 'Inconsolata', monospace !important;
     }
-    .font-mono {
-      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    body { background-color: #17122B; color: #FFF4D6; }
+    ::selection { background: #FFD166; color: #0C0819; }
+    :focus-visible { outline: 3px solid #FFD166 !important; outline-offset: 2px; }
+
+    /* Todo cuadrado */
+    [class*="rounded"], .card-surface { border-radius: 0 !important; }
+
+    /* Superficies y textos: las clases claras de Tailwind pasan a la paleta oscura */
+    .bg-white, .bg-white\/90 { background-color: #211A3D !important; }
+    .bg-zinc-100, .hover\:bg-zinc-100:hover, .bg-indigo-50 { background-color: #3A3063 !important; }
+    .bg-zinc-900 { background-color: #FFD166 !important; }
+    .bg-zinc-900\/5 { background-color: #0C0819 !important; }
+    .bg-emerald-50 { background-color: #12382D !important; }
+    .bg-rose-50, .bg-red-50 { background-color: #3D1830 !important; }
+    .bg-amber-50 { background-color: #3D2A18 !important; }
+    .text-zinc-900, .text-zinc-800, .hover\:text-zinc-900:hover { color: #FFF4D6 !important; }
+    .text-zinc-700, .text-zinc-600, .text-zinc-500 { color: #C9BFE6 !important; }
+    .text-zinc-400 { color: #9A8FC4 !important; }
+    .hover\:text-\[\#FFD166\]:hover { color: #FFD166 !important; }
+    .text-emerald-700 { color: #4FE0A0 !important; }
+    .text-rose-600, .text-rose-700, .text-red-700 { color: #FF7096 !important; }
+    .text-amber-800 { color: #FF9A45 !important; }
+    [class*="border-emerald-"] { border-color: #4FE0A0 !important; }
+    [class*="border-rose-"], [class*="border-red-"] { border-color: #FF7096 !important; }
+    [class*="border-amber-"] { border-color: #FF9A45 !important; }
+    [class*="border-indigo-"], [class*="border-zinc-"] { border-color: #574A86 !important; }
+
+    /* Paneles con marco doble y sombra dura */
+    .shadow-sm, .card-surface { box-shadow: 5px 5px 0 #0C0819 !important; }
+    header, aside > div, section > div.shadow-sm, #favs, #editor-modal > div { border-width: 3px !important; }
+    h1, h2, h3, summary { color: #FFD166 !important; }
+    .card-surface { background: #211A3D; border: 3px solid #574A86; }
+    .card-surface:hover { border-color: #FFD166; transform: translate(-2px, -2px); box-shadow: 7px 7px 0 #0C0819 !important; }
+
+    /* Botones con relieve */
+    button[class*="border"]:not([class*="bg-[#FFD166]"]) { border-width: 2px !important; }
+    button[class*="bg-[#FFD166]"] {
+      border: 3px solid; border-color: #FFF0B8 #D98F2B #D98F2B #FFF0B8; box-shadow: 0 0 0 2px #0C0819 !important;
     }
-    .card-surface {
-      background: #FFFFFF;
-      border: 1px solid #E6E3DC;
-      transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
-    }
-    .card-surface:hover {
-      border-color: #C9C4B8;
-      box-shadow: 0 10px 28px -12px rgba(24, 24, 27, 0.12);
-      transform: translateY(-2px);
-    }
-    input[type="range"] {
-      accent-color: #3730A3;
-    }
-    .toast-enter {
-      animation: toastIn 0.22s ease-out forwards;
-    }
+    button[class*="bg-[#FFD166]"]:active { border-color: #D98F2B #FFF0B8 #FFF0B8 #D98F2B; }
+    input[type="text"], input[type="password"], select { color: #FFF4D6; border-width: 2px !important; }
+    input::placeholder { color: #9A8FC4; }
+    option { background: #0C0819; color: #FFF4D6; }
+    input[type="range"] { accent-color: #FFD166; }
+
+    .toast-enter { animation: toastIn 0.22s steps(4) forwards; }
     @keyframes toastIn {
       from { opacity: 0; transform: translate(-50%, 10px); }
       to { opacity: 1; transform: translate(-50%, 0); }
     }
-    .custom-scrollbar::-webkit-scrollbar {
-      height: 6px;
-      width: 6px;
-    }
-    .custom-scrollbar::-webkit-scrollbar-thumb {
-      background: #D4D1C7;
-      border-radius: 999px;
-    }
+    .custom-scrollbar::-webkit-scrollbar { height: 8px; width: 8px; }
+    .custom-scrollbar::-webkit-scrollbar-thumb { background: #574A86; }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
   <!-- Header -->
-  <header class="bg-white/90 backdrop-blur border-b border-[#E6E3DC] sticky top-0 z-30">
+  <header class="bg-white/90 backdrop-blur border-b border-[#574A86] sticky top-0 z-30">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
       <div class="flex items-center gap-3 min-w-0">
-        <div class="w-9 h-9 rounded-xl bg-[#3730A3] flex items-center justify-center shrink-0 shadow-sm">
-          <svg viewBox="0 0 24 24" class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <div class="w-9 h-9 rounded-xl bg-[#FFD166] flex items-center justify-center shrink-0 shadow-sm">
+          <svg viewBox="0 0 24 24" class="w-5 h-5 text-[#0C0819]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
             <path d="M4 17c2-9 6-9 8 0s6 9 8 0" />
             <circle cx="12" cy="12" r="9" stroke-opacity="0.35" stroke-dasharray="2 3" />
           </svg>
@@ -70,22 +90,22 @@
   <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
     <div id="view-explorer" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
       <!-- Favoritas del público (solo aparece si la página tiene servidor de likes) -->
-      <details id="favs" class="hidden lg:col-span-12 bg-white border border-[#E6E3DC] rounded-2xl shadow-sm">
+      <details id="favs" class="hidden lg:col-span-12 bg-white border border-[#574A86] rounded-2xl shadow-sm">
         <summary class="px-4 sm:px-5 py-3.5 cursor-pointer select-none text-sm font-semibold text-zinc-800">
           <span class="text-rose-600">♥</span> Favoritas del público
           <span id="favs-count" class="ml-1 px-2 py-0.5 rounded-full text-xs font-medium bg-rose-50 text-rose-700 border border-rose-100">0</span>
         </summary>
-        <div class="px-4 sm:px-5 pb-5 border-t border-[#EFECE5] pt-4">
+        <div class="px-4 sm:px-5 pb-5 border-t border-[#574A86] pt-4">
           <p id="favs-empty" class="text-sm text-zinc-600">Todavía no hay favoritas. Genera curvas y dale me gusta a la que más te guste.</p>
           <div id="favs-carousel" class="hidden max-w-sm mx-auto space-y-3" role="group" aria-label="Carrusel de curvas favoritas">
-            <div class="overflow-hidden rounded-xl border border-[#E6E3DC]">
+            <div class="overflow-hidden rounded-xl border border-[#574A86]">
               <div id="favs-track" class="flex" style="transition: transform 0.45s ease"></div>
             </div>
             <div class="flex items-center justify-between gap-2">
-              <button id="favs-prev" type="button" aria-label="Curva anterior" class="w-11 h-11 rounded-xl border border-[#E6E3DC] bg-white text-zinc-700 hover:border-[#3730A3] hover:text-[#3730A3] transition">←</button>
-              <button id="favs-pause" type="button" class="flex-1 h-11 rounded-xl border border-[#E6E3DC] bg-white text-sm font-medium text-zinc-700 hover:border-[#3730A3] hover:text-[#3730A3] transition">❚❚ Detener</button>
+              <button id="favs-prev" type="button" aria-label="Curva anterior" class="w-11 h-11 rounded-xl border border-[#574A86] bg-white text-zinc-700 hover:border-[#FFD166] hover:text-[#FFD166] transition">←</button>
+              <button id="favs-pause" type="button" class="flex-1 h-11 rounded-xl border border-[#574A86] bg-white text-sm font-medium text-zinc-700 hover:border-[#FFD166] hover:text-[#FFD166] transition">❚❚ Detener</button>
               <span id="favs-pos" class="font-mono text-xs text-zinc-600 w-14 text-center">1/1</span>
-              <button id="favs-next" type="button" aria-label="Curva siguiente" class="w-11 h-11 rounded-xl border border-[#E6E3DC] bg-white text-zinc-700 hover:border-[#3730A3] hover:text-[#3730A3] transition">→</button>
+              <button id="favs-next" type="button" aria-label="Curva siguiente" class="w-11 h-11 rounded-xl border border-[#574A86] bg-white text-zinc-700 hover:border-[#FFD166] hover:text-[#FFD166] transition">→</button>
             </div>
           </div>
         </div>
@@ -93,7 +113,7 @@
 
       <!-- Sidebar Controls -->
       <aside class="lg:col-span-4 xl:col-span-3 space-y-4 lg:sticky lg:top-24">
-        <div class="bg-white border border-[#E6E3DC] rounded-2xl p-5 space-y-5 shadow-sm">
+        <div class="bg-white border border-[#574A86] rounded-2xl p-5 space-y-5 shadow-sm">
           <!-- Mode badge -->
           <div class="flex items-center justify-between gap-2">
             <span class="text-xs font-semibold uppercase tracking-wider text-zinc-500">Motor activo</span>
@@ -114,7 +134,7 @@
                 type="password"
                 autocomplete="off"
                 placeholder="Clave de Google AI Studio"
-                class="w-full px-3 py-2 pr-10 text-sm bg-[#FAFAF8] border border-[#E6E3DC] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#3730A3]/25 focus:border-[#3730A3]"
+                class="w-full px-3 py-2 pr-10 text-sm bg-[#0C0819] border border-[#574A86] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#FFD166]/25 focus:border-[#FFD166]"
               />
               <button
                 id="toggle-key-btn"
@@ -133,14 +153,14 @@
             </p>
           </div>
 
-          <div class="h-px bg-[#EFECE5]"></div>
+          <div class="h-px bg-[#574A86]"></div>
 
           <!-- Template selector (for local mode) -->
           <div class="space-y-1.5">
             <label for="template-select" class="block text-xs font-medium text-zinc-700">Plantilla algebraica</label>
             <select
               id="template-select"
-              class="w-full px-3 py-2 text-xs sm:text-sm bg-[#FAFAF8] border border-[#E6E3DC] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#3730A3]/25 focus:border-[#3730A3]"
+              class="w-full px-3 py-2 text-xs sm:text-sm bg-[#0C0819] border border-[#574A86] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#FFD166]/25 focus:border-[#FFD166]"
             >
               <option value="random">Mezcla de todas las familias</option>
             </select>
@@ -153,19 +173,19 @@
               id="style-input"
               type="text"
               value="simétrica, con bucles cerrados y estética tipo tipografía"
-              class="w-full px-3 py-2 text-xs sm:text-sm bg-[#FAFAF8] border border-[#E6E3DC] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#3730A3]/25 focus:border-[#3730A3]"
+              class="w-full px-3 py-2 text-xs sm:text-sm bg-[#0C0819] border border-[#574A86] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#FFD166]/25 focus:border-[#FFD166]"
             />
             <div class="flex flex-wrap gap-1.5">
-              <button type="button" data-style="simétrica, con bucles cerrados y estética tipo tipografía" class="style-chip px-2.5 py-1 text-[11px] rounded-full border border-[#E6E3DC] bg-[#FAFAF8] text-zinc-700 hover:border-[#3730A3] hover:text-[#3730A3] transition">
+              <button type="button" data-style="simétrica, con bucles cerrados y estética tipo tipografía" class="style-chip px-2.5 py-1 text-[11px] rounded-full border border-[#574A86] bg-[#0C0819] text-zinc-700 hover:border-[#FFD166] hover:text-[#FFD166] transition">
                 Tipográfica
               </button>
-              <button type="button" data-style="con pétalos, lazos y simetría radial orgánica" class="style-chip px-2.5 py-1 text-[11px] rounded-full border border-[#E6E3DC] bg-[#FAFAF8] text-zinc-700 hover:border-[#3730A3] hover:text-[#3730A3] transition">
+              <button type="button" data-style="con pétalos, lazos y simetría radial orgánica" class="style-chip px-2.5 py-1 text-[11px] rounded-full border border-[#574A86] bg-[#0C0819] text-zinc-700 hover:border-[#FFD166] hover:text-[#FFD166] transition">
                 Orgánica
               </button>
-              <button type="button" data-style="geométrica, con curvas cerradas estilo origami o lissajous" class="style-chip px-2.5 py-1 text-[11px] rounded-full border border-[#E6E3DC] bg-[#FAFAF8] text-zinc-700 hover:border-[#3730A3] hover:text-[#3730A3] transition">
+              <button type="button" data-style="geométrica, con curvas cerradas estilo origami o lissajous" class="style-chip px-2.5 py-1 text-[11px] rounded-full border border-[#574A86] bg-[#0C0819] text-zinc-700 hover:border-[#FFD166] hover:text-[#FFD166] transition">
                 Geométrica
               </button>
-              <button type="button" data-style="minimalista, un solo lazo elegante con vértices suaves" class="style-chip px-2.5 py-1 text-[11px] rounded-full border border-[#E6E3DC] bg-[#FAFAF8] text-zinc-700 hover:border-[#3730A3] hover:text-[#3730A3] transition">
+              <button type="button" data-style="minimalista, un solo lazo elegante con vértices suaves" class="style-chip px-2.5 py-1 text-[11px] rounded-full border border-[#574A86] bg-[#0C0819] text-zinc-700 hover:border-[#FFD166] hover:text-[#FFD166] transition">
                 Minimalista
               </button>
             </div>
@@ -175,7 +195,7 @@
           <div class="space-y-1.5">
             <div class="flex items-center justify-between text-xs">
               <label for="max-tests-slider" class="font-medium text-zinc-700">Curvas distintas a buscar</label>
-              <span id="max-tests-val" class="font-mono font-semibold text-[#3730A3]">12</span>
+              <span id="max-tests-val" class="font-mono font-semibold text-[#FFD166]">12</span>
             </div>
             <input id="max-tests-slider" type="range" min="4" max="24" step="1" value="12" class="w-full cursor-pointer" />
           </div>
@@ -183,14 +203,14 @@
           <!-- Display options -->
           <label class="flex items-center justify-between gap-2 text-xs text-zinc-700 cursor-pointer select-none">
             <span>Mostrar ejes de referencia</span>
-            <input id="show-axes-toggle" type="checkbox" checked class="w-4 h-4 rounded accent-[#3730A3]" />
+            <input id="show-axes-toggle" type="checkbox" checked class="w-4 h-4 rounded accent-[#FFD166]" />
           </label>
 
           <!-- Primary action -->
           <button
             id="generate-btn"
             type="button"
-            class="w-full py-2.5 px-4 rounded-xl bg-[#3730A3] hover:bg-[#312E81] active:scale-[0.99] text-white text-sm font-semibold shadow-sm transition flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
+            class="w-full py-2.5 px-4 rounded-xl bg-[#FFD166] hover:bg-[#FFE08F] active:scale-[0.99] text-[#0C0819] text-sm font-semibold shadow-sm transition flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
           >
             <svg id="gen-spinner" class="w-4 h-4 animate-spin hidden" viewBox="0 0 24 24" fill="none">
               <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
@@ -201,7 +221,7 @@
         </div>
 
         <!-- How it works mini card -->
-        <div class="bg-[#F2F0EA]/70 border border-[#E6E3DC] rounded-2xl p-4 space-y-2 text-xs text-zinc-600">
+        <div class="bg-[#17122B]/70 border border-[#574A86] rounded-2xl p-4 space-y-2 text-xs text-zinc-600">
           <p class="font-semibold text-zinc-800">Flujo del sistema</p>
           <ol class="space-y-1.5 list-decimal list-inside">
             <li><span class="font-medium text-zinc-800">Plantilla:</span> 5 enteros (<span class="font-mono">a, b, c, d, e</span>).</li>
@@ -215,16 +235,16 @@
       <!-- Results Area -->
       <section class="lg:col-span-8 xl:col-span-9 space-y-5 min-w-0">
         <!-- Template Banner & Status -->
-        <div class="bg-white border border-[#E6E3DC] rounded-2xl p-4 sm:p-5 shadow-sm space-y-3">
+        <div class="bg-white border border-[#574A86] rounded-2xl p-4 sm:p-5 shadow-sm space-y-3">
           <div class="flex flex-wrap items-start justify-between gap-3">
             <div class="min-w-0">
-              <p class="text-[11px] font-semibold uppercase tracking-wider text-[#3730A3] mb-1">Plantilla actual</p>
+              <p class="text-[11px] font-semibold uppercase tracking-wider text-[#FFD166] mb-1">Plantilla actual</p>
               <p id="active-template-label" class="font-mono text-sm sm:text-base font-medium text-zinc-900 break-all">
                 (x^a + y^b)^c - (x^d - y^e) = 0
               </p>
             </div>
             <div class="flex items-center gap-2 shrink-0">
-              <span id="stats-approved" class="px-2.5 py-1 rounded-full text-xs font-medium bg-indigo-50 text-[#3730A3] border border-indigo-100">
+              <span id="stats-approved" class="px-2.5 py-1 rounded-full text-xs font-medium bg-indigo-50 text-[#FFD166] border border-indigo-100">
                 0 aprobadas
               </span>
               <span id="stats-tested" class="px-2.5 py-1 rounded-full text-xs font-medium bg-zinc-100 text-zinc-600">
@@ -239,8 +259,8 @@
               <span id="status-message">Preparando...</span>
               <span id="progress-pct" class="font-mono">0%</span>
             </div>
-            <div class="w-full h-2 bg-[#EFECE5] rounded-full overflow-hidden">
-              <div id="progress-bar" class="h-full bg-[#3730A3] transition-all duration-200 rounded-full" style="width: 0%"></div>
+            <div class="w-full h-2 bg-[#574A86] rounded-full overflow-hidden">
+              <div id="progress-bar" class="h-full bg-[#FFD166] transition-all duration-200 rounded-full" style="width: 0%"></div>
             </div>
           </div>
 
@@ -252,10 +272,10 @@
         <div class="flex flex-wrap items-center justify-between gap-3">
           <h2 class="text-sm font-semibold text-zinc-800">Curvas aprobadas</h2>
           <div class="flex items-center gap-2">
-            <button id="show-only-approved" type="button" class="px-3 py-1.5 text-xs font-medium rounded-lg border border-[#3730A3] bg-indigo-50 text-[#3730A3]">
+            <button id="show-only-approved" type="button" class="px-3 py-1.5 text-xs font-medium rounded-lg border border-[#FFD166] bg-indigo-50 text-[#FFD166]">
               Solo aprobadas
             </button>
-            <button id="show-all-valid" type="button" class="px-3 py-1.5 text-xs font-medium rounded-lg border border-[#E6E3DC] bg-white text-zinc-600 hover:text-zinc-900">
+            <button id="show-all-valid" type="button" class="px-3 py-1.5 text-xs font-medium rounded-lg border border-[#574A86] bg-white text-zinc-600 hover:text-zinc-900">
               Ver descartadas también
             </button>
           </div>
@@ -265,7 +285,7 @@
         <div id="results-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4"></div>
 
         <!-- Empty state -->
-        <div id="empty-state" class="hidden bg-white border border-dashed border-[#D4D1C7] rounded-2xl p-10 text-center space-y-2">
+        <div id="empty-state" class="hidden bg-white border border-dashed border-[#574A86] rounded-2xl p-10 text-center space-y-2">
           <p class="text-sm font-medium text-zinc-700">Ninguna curva pasó el filtro en esta iteración.</p>
           <p class="text-xs text-zinc-500">Prueba buscar más curvas, cambiar a "Ver descartadas también" o generar otra plantilla.</p>
         </div>
@@ -276,8 +296,8 @@
 
   <!-- Interactive Curve Editor Modal -->
   <div id="editor-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-zinc-950/50 backdrop-blur-sm p-4">
-    <div class="bg-white rounded-2xl border border-[#E6E3DC] shadow-2xl max-w-3xl w-full max-h-[92vh] overflow-y-auto">
-      <div class="px-5 py-4 border-b border-[#EFECE5] flex items-center justify-between gap-3 sticky top-0 bg-white z-10">
+    <div class="bg-white rounded-2xl border border-[#574A86] shadow-2xl max-w-3xl w-full max-h-[92vh] overflow-y-auto">
+      <div class="px-5 py-4 border-b border-[#574A86] flex items-center justify-between gap-3 sticky top-0 bg-white z-10">
         <div>
           <h3 class="text-sm sm:text-base font-semibold text-zinc-900">Editor interactivo de curva</h3>
           <p class="text-xs text-zinc-500">Ajusta <span class="font-mono">a, b, c, d, e</span> y el zoom en vivo antes de llevarla a GeoGebra</p>
@@ -291,14 +311,14 @@
 
       <div class="p-5 grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
         <div class="space-y-3">
-          <div class="bg-[#FAFAF8] border border-[#E6E3DC] rounded-xl p-3 flex items-center justify-center">
+          <div class="bg-[#0C0819] border border-[#574A86] rounded-xl p-3 flex items-center justify-center">
             <canvas id="editor-canvas" width="380" height="380" class="w-full max-w-[340px] aspect-square rounded-lg bg-white"></canvas>
           </div>
           <div class="flex items-center gap-2">
-            <button id="editor-download-btn" type="button" class="flex-1 py-2 px-3 rounded-xl text-xs font-medium bg-white border border-[#E6E3DC] hover:border-[#3730A3] hover:text-[#3730A3] transition">
+            <button id="editor-download-btn" type="button" class="flex-1 py-2 px-3 rounded-xl text-xs font-medium bg-white border border-[#574A86] hover:border-[#FFD166] hover:text-[#FFD166] transition">
               Descargar PNG
             </button>
-            <button id="editor-copy-btn" type="button" class="flex-1 py-2 px-3 rounded-xl text-xs font-medium bg-[#3730A3] text-white hover:bg-[#312E81] transition">
+            <button id="editor-copy-btn" type="button" class="flex-1 py-2 px-3 rounded-xl text-xs font-medium bg-[#FFD166] text-[#0C0819] hover:bg-[#FFE08F] transition">
               Copiar para GeoGebra
             </button>
           </div>
@@ -306,17 +326,17 @@
         </div>
 
         <div class="space-y-4">
-          <div class="bg-[#F2F0EA] rounded-xl p-3 border border-[#E6E3DC]">
+          <div class="bg-[#17122B] rounded-xl p-3 border border-[#574A86]">
             <p class="text-[10px] uppercase tracking-wider font-semibold text-zinc-500 mb-1">Ecuación lista para GeoGebra</p>
             <code id="editor-equation" class="font-mono text-xs sm:text-sm text-zinc-900 break-all"></code>
           </div>
 
           <div id="editor-sliders" class="space-y-3"></div>
 
-          <div class="pt-2 border-t border-[#EFECE5] space-y-1.5">
+          <div class="pt-2 border-t border-[#574A86] space-y-1.5">
             <div class="flex items-center justify-between text-xs">
               <label for="editor-range-slider" class="font-medium text-zinc-700">Rango de vista ([-R, R])</label>
-              <span id="editor-range-val" class="font-mono font-semibold text-[#3730A3]">3.0</span>
+              <span id="editor-range-val" class="font-mono font-semibold text-[#FFD166]">3.0</span>
             </div>
             <input id="editor-range-slider" type="range" min="1.5" max="8" step="0.5" value="3" class="w-full cursor-pointer" />
           </div>
@@ -328,7 +348,7 @@
   </div>
 
   <!-- Toast -->
-  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] hidden px-4 py-2 rounded-full bg-zinc-900 text-white text-xs font-medium shadow-lg">
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] hidden px-4 py-2 rounded-full bg-zinc-900 text-[#0C0819] text-xs font-medium shadow-lg">
     Copiado al portapapeles
   </div>
 
@@ -558,7 +578,7 @@
         return;
       }
       const styles = {
-        info: 'bg-indigo-50 text-[#312E81] border-indigo-200',
+        info: 'bg-indigo-50 text-[#FFE08F] border-indigo-200',
         warn: 'bg-amber-50 text-amber-800 border-amber-200',
         error: 'bg-red-50 text-red-700 border-red-200'
       };
@@ -1202,7 +1222,7 @@ Responde solo con JSON: {"aprobada": true, "motivo": "breve razón en español"}
           : `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-zinc-100 text-zinc-600 border border-zinc-200">Descartada</span>`;
 
         card.innerHTML = `
-          <div class="relative bg-white border-b border-[#EFECE5] p-3 flex items-center justify-center">
+          <div class="relative bg-white border-b border-[#574A86] p-3 flex items-center justify-center">
             <img src="${item.dataUrl}" alt="${item.equation}" class="w-full max-w-[260px] h-auto aspect-square object-contain rounded-lg" />
             <div class="absolute top-2.5 right-2.5">${badge}</div>
             <div class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-full text-[10px] font-mono bg-zinc-900/5 text-zinc-600">
@@ -1211,16 +1231,16 @@ Responde solo con JSON: {"aprobada": true, "motivo": "breve razón en español"}
           </div>
           <div class="p-3.5 flex-1 flex flex-col justify-between gap-3">
             <div class="space-y-2">
-              <div class="bg-[#F7F6F2] border border-[#E6E3DC] rounded-xl px-2.5 py-2 font-mono text-[11px] sm:text-xs text-zinc-900 break-all leading-snug">
+              <div class="bg-[#0C0819] border border-[#574A86] rounded-xl px-2.5 py-2 font-mono text-[11px] sm:text-xs text-zinc-900 break-all leading-snug">
                 ${escapeHtml(item.equation)}
               </div>
               <p class="text-[11px] text-zinc-500 leading-snug">${escapeHtml(item.reason)}</p>
             </div>
             <div class="flex items-center gap-2 pt-1">
-              <button type="button" data-copy-id="${item.id}" class="flex-1 py-1.5 px-2.5 rounded-lg bg-[#3730A3] hover:bg-[#312E81] text-white text-xs font-medium transition">
+              <button type="button" data-copy-id="${item.id}" class="flex-1 py-1.5 px-2.5 rounded-lg bg-[#FFD166] hover:bg-[#FFE08F] text-[#0C0819] text-xs font-medium transition">
                 Copiar ecuación
               </button>
-              <button type="button" data-edit-id="${item.id}" class="py-1.5 px-2.5 rounded-lg bg-white border border-[#E6E3DC] hover:border-[#3730A3] hover:text-[#3730A3] text-zinc-700 text-xs font-medium transition">
+              <button type="button" data-edit-id="${item.id}" class="py-1.5 px-2.5 rounded-lg bg-white border border-[#574A86] hover:border-[#FFD166] hover:text-[#FFD166] text-zinc-700 text-xs font-medium transition">
                 Editar
               </button>
               ${likeButtonHtml(item.expr, item.params, item.range)}
@@ -1275,7 +1295,7 @@ Responde solo con JSON: {"aprobada": true, "motivo": "breve razón en español"}
         const mine = Boolean(f && f.mia);
         btn.classList.toggle('hidden', !favs.on);
         for (const c of ['bg-rose-50', 'text-rose-700', 'border-rose-200']) btn.classList.toggle(c, mine);
-        for (const c of ['bg-white', 'text-zinc-700', 'border-[#E6E3DC]']) btn.classList.toggle(c, !mine);
+        for (const c of ['bg-white', 'text-zinc-700', 'border-[#574A86]']) btn.classList.toggle(c, !mine);
         btn.setAttribute('aria-pressed', String(mine));
         btn.textContent = `${mine ? '♥' : '♡'} ${f ? f.likes : 'Me gusta'}`;
       });
@@ -1309,10 +1329,10 @@ Responde solo con JSON: {"aprobada": true, "motivo": "breve razón en español"}
       track.innerHTML = favs.list.map((f) => `
         <article class="w-full shrink-0 bg-white">
           <canvas width="380" height="380" class="block w-full aspect-square"></canvas>
-          <div class="p-3.5 space-y-3 border-t border-[#EFECE5]">
+          <div class="p-3.5 space-y-3 border-t border-[#574A86]">
             <p class="font-mono text-xs text-zinc-900 break-all leading-snug min-h-[2.75em]">${escapeHtml(formatGeoGebra(f.expr, f.params))}</p>
             <div class="flex items-center gap-2">
-              <button type="button" data-fav-copy class="flex-1 py-1.5 px-2.5 rounded-lg bg-[#3730A3] hover:bg-[#312E81] text-white text-xs font-medium transition">Copiar a GeoGebra</button>
+              <button type="button" data-fav-copy class="flex-1 py-1.5 px-2.5 rounded-lg bg-[#FFD166] hover:bg-[#FFE08F] text-[#0C0819] text-xs font-medium transition">Copiar a GeoGebra</button>
               ${likeButtonHtml(f.expr, f.params, f.rango)}
             </div>
           </div>
@@ -1582,7 +1602,7 @@ Responde solo con JSON: {"aprobada": true, "motivo": "breve razón en español"}
         row.innerHTML = `
           <div class="flex items-center justify-between text-xs">
             <label for="slider-param-${k}" class="font-mono font-semibold text-zinc-700">${k}</label>
-            <span id="val-param-${k}" class="font-mono font-semibold text-[#3730A3]">${val}</span>
+            <span id="val-param-${k}" class="font-mono font-semibold text-[#FFD166]">${val}</span>
           </div>
           <input id="slider-param-${k}" type="range" min="${min}" max="${max}" step="1" value="${val}" class="w-full cursor-pointer" />
         `;
@@ -1621,11 +1641,11 @@ Responde solo con JSON: {"aprobada": true, "motivo": "breve razón en español"}
       if (contourData) {
         const m = contourData.metrics;
         metricsEl.innerHTML = `
-          <div class="bg-[#FAFAF8] border border-[#E6E3DC] rounded-xl px-3 py-2">
+          <div class="bg-[#0C0819] border border-[#574A86] rounded-xl px-3 py-2">
             <div class="text-[10px] text-zinc-500">Simetría aprox.</div>
             <div class="font-semibold text-zinc-900">${m.symPct}% (${m.symLabel})</div>
           </div>
-          <div class="bg-[#FAFAF8] border border-[#E6E3DC] rounded-xl px-3 py-2">
+          <div class="bg-[#0C0819] border border-[#574A86] rounded-xl px-3 py-2">
             <div class="text-[10px] text-zinc-500">Complejidad</div>
             <div class="font-semibold text-zinc-900">${m.complexity} · ${m.segCount} seg</div>
           </div>
@@ -1657,8 +1677,8 @@ Responde solo con JSON: {"aprobada": true, "motivo": "breve razón en español"}
         const hasKey = e.target.value.trim().length > 10;
         const badge = $('mode-badge');
         if (hasKey) {
-          badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-indigo-50 text-[#3730A3] border border-indigo-200';
-          badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-[#3730A3]"></span>Gemini 2.5 activo';
+          badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-indigo-50 text-[#FFD166] border border-indigo-200';
+          badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-[#FFD166]"></span>Gemini 2.5 activo';
         } else {
           badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200';
           badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Local instantáneo';
@@ -1685,14 +1705,14 @@ Responde solo con JSON: {"aprobada": true, "motivo": "breve razón en español"}
       // Filter toggles
       $('show-only-approved').addEventListener('click', () => {
         state.filterApprovedOnly = true;
-        $('show-only-approved').className = 'px-3 py-1.5 text-xs font-medium rounded-lg border border-[#3730A3] bg-indigo-50 text-[#3730A3]';
-        $('show-all-valid').className = 'px-3 py-1.5 text-xs font-medium rounded-lg border border-[#E6E3DC] bg-white text-zinc-600 hover:text-zinc-900';
+        $('show-only-approved').className = 'px-3 py-1.5 text-xs font-medium rounded-lg border border-[#FFD166] bg-indigo-50 text-[#FFD166]';
+        $('show-all-valid').className = 'px-3 py-1.5 text-xs font-medium rounded-lg border border-[#574A86] bg-white text-zinc-600 hover:text-zinc-900';
         renderGallery();
       });
       $('show-all-valid').addEventListener('click', () => {
         state.filterApprovedOnly = false;
-        $('show-all-valid').className = 'px-3 py-1.5 text-xs font-medium rounded-lg border border-[#3730A3] bg-indigo-50 text-[#3730A3]';
-        $('show-only-approved').className = 'px-3 py-1.5 text-xs font-medium rounded-lg border border-[#E6E3DC] bg-white text-zinc-600 hover:text-zinc-900';
+        $('show-all-valid').className = 'px-3 py-1.5 text-xs font-medium rounded-lg border border-[#FFD166] bg-indigo-50 text-[#FFD166]';
+        $('show-only-approved').className = 'px-3 py-1.5 text-xs font-medium rounded-lg border border-[#574A86] bg-white text-zinc-600 hover:text-zinc-900';
         renderGallery();
       });
 
